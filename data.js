@@ -1,6 +1,6 @@
 window.COCKPIT_DATA = {
   meta: {
-    version: "驾驶舱 v2.7.0",
+    version: "驾驶舱 v2.7.1",
     today: "2026-11-30",
     launch: "2026-12-01",
     phase: "筹备期"
@@ -139,7 +139,7 @@ window.COCKPIT_DATA = {
       sections: [
         {
           title: "目标",
-          body: `<p class="prose">做陪伴一生的健康管理专家。只做三件事：排除健康风险，提高年轻指数，提升身体机能。按客户情况选择一项或多项，长期跟踪，随年龄和风险变化调整。</p><p class="prose"><strong>医院管病，同行卖项目；我们管人、管时间、管场景，而且不卖。</strong></p>`
+          body: `<p class="prose">做陪伴一生的健康管理专家。只做三件事：排除健康风险，提高年轻指数，提升身体机能。按客户情况选择一项或多项，长期跟踪，随年龄和风险变化调整。</p><p class="prose"><strong>医院管病，同行卖项目；我们管人、管时间、管场景。</strong></p>`
         },
         {
           title: "原则",
