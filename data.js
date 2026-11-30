@@ -1,6 +1,6 @@
 window.COCKPIT_DATA = {
   meta: {
-    version: "驾驶舱 v2.7.1",
+    version: "驾驶舱 v2.7.2",
     today: "2026-11-30",
     launch: "2026-12-01",
     phase: "筹备期"
@@ -164,7 +164,6 @@ window.COCKPIT_DATA = {
       numeral: "筹备",
       hidden: true,
       title: "筹备工作",
-      goal: "按门推进：同一时间只有一个当前门；门没开，不启下一道。",
       next: "场地已过；当前只推 3 位专家签约。",
       tasks: []
     },
@@ -451,7 +450,7 @@ window.COCKPIT_DATA = {
       line: "只推一件事：3 位核心专家签 4 周排班，五张清单一页一张签字。",
       next: "专家组第一次会：五张清单 + 10 张问题卡逐条过。"
     },
-    line: "场地已过；门没开，不启下一道。启动日随专家签约顺延，不设周排期。",
+    line: "场地已过；启动日随专家签约顺延，不设周排期。",
     gates: [
       {
         id: "site",

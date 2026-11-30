@@ -50,11 +50,11 @@
     '<div class="block-kicker">' +
       '<span class="kicker-num">' + work.numeral + "</span>" +
       '<span class="kicker-index">' +
-        (work.id === "prep" ? "按门推进" : work.hidden ? "组织与经营" : "板块 " + (shownIndex + 1) + " / " + shown.length) +
+        (work.id === "prep" ? "筹备期" : work.hidden ? "组织与经营" : "板块 " + (shownIndex + 1) + " / " + shown.length) +
       "</span>" +
     "</div>" +
     '<h1 class="block-title">' + work.title + "</h1>" +
-    '<p class="block-goal">' + work.goal + "</p>";
+    (work.goal ? '<p class="block-goal">' + work.goal + "</p>" : "");
 
   if (work.id === "prep" && data.prep) {
     const p = data.prep;
