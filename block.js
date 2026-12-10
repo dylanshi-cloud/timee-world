@@ -179,7 +179,7 @@
 
     if (work.id === "product" && data.problemCards) {
       body += section(
-        "问题卡（7 张）",
+        "问题卡（7 张·v0.3）",
         '<div class="card-grid">' +
           data.problemCards.map((card) =>
             '<article class="pcard"><h3>' + card.name + "</h3>" +
