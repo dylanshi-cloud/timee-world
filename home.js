@@ -12,10 +12,16 @@
     Math.ceil((parseDate(target) - parseDate(from)) / DAY);
 
   function renderMasthead() {
-    const until = daysUntil(data.meta.launch, data.meta.today);
+    const until = data.meta.launch
+      ? daysUntil(data.meta.launch, data.meta.today)
+      : null;
     $("#phaseLabel").textContent = data.meta.phase;
     $("#countdownLabel").textContent =
-      until > 0 ? "距启动 " + until + " 天" : "今天启动";
+      until === null
+        ? "启动待定"
+        : until > 0
+          ? "距启动 " + until + " 天"
+          : "今天启动";
     $("#todayLabel").textContent = data.meta.today.replaceAll("-", ".");
   }
 

@@ -179,21 +179,105 @@
 
     if (work.id === "product" && data.problemCards) {
       body += section(
-        "问题卡（10 张）",
+        "问题卡（7 张）",
         '<div class="card-grid">' +
           data.problemCards.map((card) =>
             '<article class="pcard"><h3>' + card.name + "</h3>" +
               "<p><span>是什么</span>" + card.what + "</p>" +
-              "<p><span>先查</span>" + card.check + "</p>" +
-              "<p><span>生活方式</span>" + card.life + "</p>" +
-              "<p><span>食疗</span>" + card.diet + "</p>" +
-              "<p><span>转介</span>" + card.ref + "</p>" +
+              "<p><span>时间线</span>" + card.timeline + "</p>" +
+              "<p><span>红旗</span>" + card.redline + "</p>" +
+              "<p><span>报告够不够</span>" + card.report + "</p>" +
+              "<p><span>专家判断点</span>" + card.expert + "</p>" +
+              "<p><span>先改什么</span>" + card.action + "</p>" +
+              "<p><span>转介与30天</span>" + card.ref + "</p>" +
             "</article>"
           ).join("") +
         "</div>" +
         '<p class="prose prose--risk" id="redline">' + data.problemCardRedLine + "</p>",
         undefined,
         "cards"
+      );
+    }
+
+    if (work.id === "service" && data.workflow) {
+      const w = data.workflow;
+
+      body += section(
+        w.title,
+        '<p class="prose prose--lead">' + w.line + "</p>" +
+        '<ul class="guide-list">' +
+          w.states.map((s) =>
+            "<li><strong>" + s.id + " " + s.name + " · " + s.sla + "</strong><span>" +
+            "进入：" + s.enter + "；AI：" + s.ai + "；门禁：" + s.gate + "</span></li>"
+          ).join("") +
+        "</ul>",
+        undefined,
+        "workflow"
+      );
+
+      body += section(
+        "五个人工门禁",
+        '<ul class="task-list">' + w.gates.map((g) => "<li>" + g + "</li>").join("") + "</ul>" +
+        '<p class="prose prose--risk">永不自动化：' + w.notYet.join("、") + "。</p>"
+      );
+
+      body += section(
+        "AI 默认执行与固定节拍",
+        '<p class="prose">低风险动作默认执行并留痕：' + w.defaults.join("、") + "。</p>" +
+        '<ul class="guide-list">' +
+          w.cadence.map((c) => "<li><strong>" + c.when + "</strong><span>" + c.what + "</span></li>").join("") +
+        "</ul>"
+      );
+
+      body += section(
+        "90 天三期",
+        '<ul class="guide-list">' +
+          w.phases.map((p) => "<li><strong>" + p.name + "</strong><span>" + p.detail + "</span></li>").join("") +
+        "</ul>"
+      );
+
+      body += section(
+        "工作流指标",
+        '<ul class="task-list">' + w.metrics.map((m) => "<li>" + m + "</li>").join("") + "</ul>"
+      );
+    }
+
+    if (work.id === "service" && data.riskProfile) {
+      const r = data.riskProfile;
+
+      body += section(
+        r.title,
+        '<p class="prose prose--lead">' + r.line + "</p>" +
+        '<ul class="guide-list">' +
+          r.questions.map((q) =>
+            "<li><strong>" + q.q + "</strong><span>" + q.a + "</span></li>"
+          ).join("") +
+        "</ul>" +
+        '<p class="prose" style="margin-top:18px"><strong>四层结构</strong></p>' +
+        '<ul class="guide-list">' +
+          r.layers.map((l) =>
+            "<li><strong>" + l.name + "</strong><span>" + l.detail + "</span></li>"
+          ).join("") +
+        "</ul>" +
+        '<p class="prose" style="margin-top:18px"><strong>五域：客户看什么、医护看什么</strong></p>' +
+        '<ul class="guide-list">' +
+          r.domains.map((d) =>
+            "<li><strong>" + d.name + "</strong><span>客户：" + d.client +
+            "；医护：" + d.clinician + "；可改变性：" + d.change +
+            "；90 天动作：" + d.action + "</span></li>"
+          ).join("") +
+        "</ul>" +
+        '<div class="card-grid" style="margin-top:18px">' +
+          r.customerVsClinician.map((c) =>
+            '<article class="pcard"><h3>' + c.who + "</h3><p>" + c.what + "</p></article>"
+          ).join("") +
+        "</div>" +
+        '<p class="prose prose--risk" style="margin-top:14px">' + r.aiBoundary + "</p>" +
+        '<p class="prose" style="margin-top:8px">' + r.sexNote + "</p>" +
+        '<p class="prose" style="margin-top:6px"><strong>来诊前资料：</strong>' + r.intake + "</p>" +
+        '<p class="prose" style="margin-top:6px">' + r.sample + "</p>",
+        undefined,
+        "risk-profile"
       );
     }
 
