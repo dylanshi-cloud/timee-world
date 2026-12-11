@@ -1,0 +1,549 @@
+{
+  "profile": {
+    "name": "陈先生",
+    "age": 58,
+    "sex": "male",
+    "date": "2026-12-10",
+    "note": "示例数据，仅用于界面原型"
+  },
+  "systemic": [
+    {
+      "id": "bp",
+      "domain": "代谢与血管",
+      "name": "家庭血压",
+      "value": "148/92",
+      "unit": "mmHg",
+      "source": "12-10 家庭自测",
+      "target": "<135/85",
+      "status": "red",
+      "statusLabel": "偏高",
+      "trend": [
+        152,
+        146,
+        148
+      ],
+      "better": "lower",
+      "goal": "收缩压降 ≥5",
+      "card": "A1",
+      "action": "继续 7 天早晚记录；限盐；复测后由专家判断是否转诊。",
+      "evidence": "高"
+    },
+    {
+      "id": "glucose",
+      "domain": "代谢与血管",
+      "name": "空腹血糖",
+      "value": "6.3",
+      "unit": "mmol/L",
+      "source": "12-08 医院",
+      "target": "<6.1",
+      "status": "yellow",
+      "statusLabel": "临界",
+      "trend": [
+        6.5,
+        6.4,
+        6.3
+      ],
+      "better": "lower",
+      "goal": "至 <6.1",
+      "card": "A2",
+      "action": "主食定量；餐后步行 10 分钟；90 天复测空腹血糖与 HbA1c。",
+      "evidence": "高"
+    },
+    {
+      "id": "hba1c",
+      "domain": "代谢与血管",
+      "name": "HbA1c",
+      "value": "6.1",
+      "unit": "%",
+      "source": "12-08 医院",
+      "target": "<5.7",
+      "status": "yellow",
+      "statusLabel": "临界",
+      "trend": [
+        6.3,
+        6.2,
+        6.1
+      ],
+      "better": "lower",
+      "goal": "降 ≥0.2",
+      "card": "A2",
+      "action": "与空腹血糖一起看；先改饮食与活动，不自行用降糖补剂。",
+      "evidence": "高"
+    },
+    {
+      "id": "ldl",
+      "domain": "代谢与血管",
+      "name": "LDL-C",
+      "value": "3.6",
+      "unit": "mmol/L",
+      "source": "12-08 医院",
+      "target": "<3.4",
+      "status": "yellow",
+      "statusLabel": "临界",
+      "trend": [
+        3.9,
+        3.7,
+        3.6
+      ],
+      "better": "lower",
+      "goal": "至 <3.4",
+      "card": "A3",
+      "action": "减少反式脂肪与夜宵；有吸烟或家族史时由专家判断是否需他汀评估。",
+      "evidence": "高"
+    },
+    {
+      "id": "uric",
+      "domain": "代谢与血管",
+      "name": "尿酸",
+      "value": "468",
+      "unit": "μmol/L",
+      "source": "12-08 医院",
+      "target": "<420",
+      "status": "yellow",
+      "statusLabel": "偏高",
+      "trend": [
+        492,
+        478,
+        468
+      ],
+      "better": "lower",
+      "goal": "至 <420",
+      "card": "A4",
+      "action": "少酒、少含糖饮料；不自行用降尿酸补剂；复查肾功能与尿检。",
+      "evidence": "中高"
+    },
+    {
+      "id": "hscrp",
+      "domain": "代谢与血管",
+      "name": "hs-CRP",
+      "value": "2.8",
+      "unit": "mg/L",
+      "source": "12-08 医院",
+      "target": "<2.0",
+      "status": "yellow",
+      "statusLabel": "偏高",
+      "trend": [
+        4.2,
+        3.1,
+        2.8
+      ],
+      "better": "lower",
+      "goal": "至 <2.0",
+      "card": "A4",
+      "action": "先排除近期感染；结合腰围、血脂与血压看，不单独解释。",
+      "evidence": "中"
+    },
+    {
+      "id": "waist",
+      "domain": "代谢与血管",
+      "name": "腰围",
+      "value": "96",
+      "unit": "cm",
+      "source": "12-10 店内",
+      "target": "男 <90",
+      "status": "yellow",
+      "statusLabel": "偏高",
+      "trend": [
+        99,
+        97,
+        96
+      ],
+      "better": "lower",
+      "goal": "降 ≥3",
+      "card": "A1",
+      "action": "每周固定一天同一时间量；与体重、血压一起看趋势。",
+      "evidence": "中高"
+    },
+    {
+      "id": "grip",
+      "domain": "功能与失能",
+      "name": "握力",
+      "value": "26",
+      "unit": "kg",
+      "source": "12-10 店内",
+      "target": "男 ≥28",
+      "status": "red",
+      "statusLabel": "不足",
+      "trend": [
+        24,
+        25,
+        26
+      ],
+      "better": "higher",
+      "goal": "至 ≥28",
+      "card": "功能",
+      "action": "抗阻训练每周 2 次；保证蛋白质 1.0–1.2 g/kg/d；90 天复测。",
+      "evidence": "高"
+    },
+    {
+      "id": "sts5",
+      "domain": "功能与失能",
+      "name": "5 次起坐",
+      "value": "13.2",
+      "unit": "秒",
+      "source": "12-10 店内",
+      "target": "<12",
+      "status": "yellow",
+      "statusLabel": "偏慢",
+      "trend": [
+        15.1,
+        14.0,
+        13.2
+      ],
+      "better": "lower",
+      "goal": "至 <12",
+      "card": "功能",
+      "action": "坐站练习与平衡训练；与握力、步速一起复测。",
+      "evidence": "高"
+    },
+    {
+      "id": "gait",
+      "domain": "功能与失能",
+      "name": "4 m 步速",
+      "value": "0.92",
+      "unit": "m/s",
+      "source": "12-10 店内",
+      "target": "≥1.0",
+      "status": "yellow",
+      "statusLabel": "偏慢",
+      "trend": [
+        0.86,
+        0.9,
+        0.92
+      ],
+      "better": "higher",
+      "goal": "至 ≥1.0",
+      "card": "功能",
+      "action": "每周 3 次快走；查视力、鞋履与跌倒风险。",
+      "evidence": "高"
+    },
+    {
+      "id": "calf",
+      "domain": "功能与失能",
+      "name": "小腿围",
+      "value": "33",
+      "unit": "cm",
+      "source": "12-10 店内",
+      "target": "男 ≥34",
+      "status": "yellow",
+      "statusLabel": "偏低",
+      "trend": [
+        32.5,
+        32.8,
+        33.0
+      ],
+      "better": "higher",
+      "goal": "至 ≥34",
+      "card": "功能",
+      "action": "力量训练 + 蛋白质；与 MNA-SF、体重一起看。",
+      "evidence": "中高"
+    },
+    {
+      "id": "sleep",
+      "domain": "心理与睡眠",
+      "name": "睡眠时长",
+      "value": "6.0",
+      "unit": "小时",
+      "source": "12-10 问卷",
+      "target": "7–8",
+      "status": "yellow",
+      "statusLabel": "偏少",
+      "trend": [
+        5.5,
+        5.8,
+        6.0
+      ],
+      "better": "higher",
+      "goal": "至 7 小时",
+      "card": "B",
+      "action": "固定起床时间；睡前 1 小时离屏；打鼾或憋醒时转睡眠监测。",
+      "evidence": "中"
+    },
+    {
+      "id": "stopbang",
+      "domain": "心理与睡眠",
+      "name": "STOP-BANG",
+      "value": "4",
+      "unit": "分",
+      "source": "12-10 问卷",
+      "target": "<3",
+      "status": "red",
+      "statusLabel": "需转介",
+      "trend": [
+        5,
+        4,
+        4
+      ],
+      "better": "lower",
+      "goal": "完成睡眠监测",
+      "card": "B",
+      "action": "≥3 只筛不诊；转睡眠监测，不在此处诊断呼吸暂停。",
+      "evidence": "中"
+    },
+    {
+      "id": "phq9",
+      "domain": "心理与睡眠",
+      "name": "PHQ-9",
+      "value": "6",
+      "unit": "分",
+      "source": "12-10 问卷",
+      "target": "<5",
+      "status": "yellow",
+      "statusLabel": "轻度",
+      "trend": [
+        9,
+        7,
+        6
+      ],
+      "better": "lower",
+      "goal": "至 <5",
+      "card": "B",
+      "action": "两周复评；睡眠与活动先介入；有自伤念头立即转介。",
+      "evidence": "中高"
+    },
+    {
+      "id": "meds",
+      "domain": "用药与安全",
+      "name": "长期用药",
+      "value": "6",
+      "unit": "种",
+      "source": "12-10 清单",
+      "target": "≥5 种复核",
+      "status": "yellow",
+      "statusLabel": "需复核",
+      "trend": [
+        7,
+        6,
+        6
+      ],
+      "better": "lower",
+      "goal": "医生复核",
+      "card": "CGA",
+      "action": "列清单、标 Beers/STOPP 风险；请开方医生复核，不自行减药。",
+      "evidence": "高"
+    },
+    {
+      "id": "colon",
+      "domain": "肿瘤与筛查",
+      "name": "肠镜",
+      "value": "未查",
+      "unit": "",
+      "source": "12-10 档案",
+      "target": "按风险定",
+      "status": "unknown",
+      "statusLabel": "未查",
+      "trend": null,
+      "better": "none",
+      "goal": "补风险分层",
+      "card": "F",
+      "action": "先补家族史与既往息肉史；是否查由专家按指南判断。",
+      "evidence": "高"
+    },
+    {
+      "id": "ldct",
+      "domain": "肿瘤与筛查",
+      "name": "低剂量胸部 CT",
+      "value": "未查",
+      "unit": "",
+      "source": "12-10 档案",
+      "target": "按风险定",
+      "status": "unknown",
+      "statusLabel": "未查",
+      "trend": null,
+      "better": "none",
+      "goal": "补吸烟史",
+      "card": "F",
+      "action": "吸烟包年数与年龄决定是否筛查；不把未查当正常。",
+      "evidence": "高"
+    },
+    {
+      "id": "eat10",
+      "domain": "营养与吞咽",
+      "name": "EAT-10",
+      "value": "1",
+      "unit": "分",
+      "source": "12-10 问卷",
+      "target": "<3",
+      "status": "green",
+      "statusLabel": "正常",
+      "trend": [
+        0,
+        1,
+        1
+      ],
+      "better": "lower",
+      "goal": "保持 <3",
+      "card": "G",
+      "action": "目前无吞咽风险；出现呛咳或进食变慢时复评。",
+      "evidence": "中"
+    },
+    {
+      "id": "mnasf",
+      "domain": "营养与吞咽",
+      "name": "MNA-SF",
+      "value": "12",
+      "unit": "分",
+      "source": "12-10 问卷",
+      "target": ">11",
+      "status": "green",
+      "statusLabel": "正常",
+      "trend": [
+        9,
+        10,
+        12
+      ],
+      "better": "higher",
+      "goal": "保持 >11",
+      "card": "功能",
+      "action": "营养风险目前不高；体重下降 2% 或进食减少时提前复评。",
+      "evidence": "中高"
+    }
+  ],
+  "localized": [
+    {
+      "id": "thyroid",
+      "category": "F",
+      "title": "甲状腺",
+      "label": "甲状腺",
+      "position": [
+        0,
+        0.585,
+        0.075
+      ],
+      "labelSide": "right",
+      "sex": "all",
+      "summary": "体检超声提示甲状腺结节，未分级。",
+      "detail": "中心不判断结节性质；建议带原报告由专家判断是否需内分泌科或超声随访。",
+      "action": "带报告复诊；不在此处做穿刺或诊断。"
+    },
+    {
+      "id": "lungs",
+      "category": "F",
+      "title": "肺",
+      "label": "肺",
+      "position": [
+        -0.1,
+        0.38,
+        0.06
+      ],
+      "labelSide": "left",
+      "sex": "all",
+      "summary": "低剂量胸部 CT 未查。",
+      "detail": "吸烟史与年龄决定是否需要筛查；是否检查由专家按风险判断。",
+      "action": "补齐吸烟史；讨论低剂量 CT 指征。"
+    },
+    {
+      "id": "liver",
+      "category": "F",
+      "title": "肝",
+      "label": "肝",
+      "position": [
+        -0.06,
+        0.13,
+        0.08
+      ],
+      "labelSide": "left",
+      "sex": "all",
+      "summary": "肝功能与腹部超声未查。",
+      "detail": "腰围与代谢指标偏高时，脂肪肝风险需结合影像与肝功能判断。",
+      "action": "如医生开单，完成肝功能与腹部超声。"
+    },
+    {
+      "id": "kidneys",
+      "category": "F",
+      "title": "肾",
+      "label": "肾",
+      "position": [
+        0.1,
+        0.02,
+        -0.04
+      ],
+      "labelSide": "right",
+      "sex": "all",
+      "summary": "尿酸偏高，肾功能未查。",
+      "detail": "尿酸 468 μmol/L；是否影响肾功能需看肌酐/eGFR 与尿检。",
+      "action": "补肾功能与尿检；不自行用降尿酸补剂。"
+    },
+    {
+      "id": "stomach",
+      "category": "G",
+      "title": "胃",
+      "label": "胃",
+      "position": [
+        0.055,
+        0.1,
+        0.09
+      ],
+      "labelSide": "right",
+      "sex": "all",
+      "summary": "偶有餐后上腹胀、早饱。",
+      "detail": "先记 2 周进食与症状日记；黑便、呕血、消瘦、吞咽困难出现时转诊。",
+      "action": "少量多餐；食物日记；必要时转消化科。"
+    },
+    {
+      "id": "intestines",
+      "category": "G",
+      "title": "肠道",
+      "label": "肠",
+      "position": [
+        0,
+        -0.05,
+        0.085
+      ],
+      "labelSide": "left",
+      "sex": "all",
+      "summary": "偶有腹胀，排便不规律。",
+      "detail": "先记 2 周食物、排便与症状日记；便血、黑便、消瘦、夜间痛醒出现时转诊。",
+      "action": "调整膳食纤维与饮水；必要时转消化科。"
+    },
+    {
+      "id": "prostate",
+      "category": "E",
+      "title": "前列腺",
+      "label": "前列腺",
+      "position": [
+        0,
+        -0.17,
+        0.08
+      ],
+      "labelSide": "right",
+      "sex": "male",
+      "summary": "夜尿 2 次，PSA 未查。",
+      "detail": "排尿症状与夜尿需结合 PSA、超声与泌尿科判断；中心不诊断。",
+      "action": "讨论 PSA 与泌尿科转介。",
+      "labelOffset": 9
+    },
+    {
+      "id": "breast",
+      "category": "F",
+      "title": "乳腺",
+      "label": "乳腺",
+      "position": [
+        0.1,
+        0.35,
+        0.1
+      ],
+      "labelSide": "right",
+      "sex": "female",
+      "summary": "乳腺超声未查。",
+      "detail": "按年龄与家族史决定筛查方式；中心只做转介与结果解读。",
+      "action": "补家族史；按指南转介筛查。"
+    },
+    {
+      "id": "knee",
+      "category": "D",
+      "title": "膝关节",
+      "label": "膝",
+      "position": [
+        0.12,
+        -0.52,
+        0.08
+      ],
+      "labelSide": "right",
+      "sex": "all",
+      "summary": "上下楼右膝痛 3 个月。",
+      "detail": "先看步速、起坐与压痛；红旗（红肿热、交锁、外伤）转骨科。",
+      "action": "减少爬楼；股四头肌训练；必要时转骨科。"
+    }
+  ]
+}

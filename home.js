@@ -32,7 +32,7 @@
     data.works.filter((work) => !work.hidden).forEach((work, index) => {
       const spot = document.createElement("a");
       spot.className = "spot";
-      spot.href = "block.html?id=" + encodeURIComponent(work.id);
+      spot.href = work.href || "block.html?id=" + encodeURIComponent(work.id);
       spot.setAttribute("aria-label", work.title + "：" + work.goal);
       spot.style.setProperty("--x", work.spot.x + "%");
       spot.style.setProperty("--y", work.spot.y + "%");
