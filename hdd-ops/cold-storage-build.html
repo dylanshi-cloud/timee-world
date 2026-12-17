@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>冷存储节点实施手册｜4 盘位样机</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body class="doc doc-cold">
+  <header class="doc-bar">
+    <a class="doc-back" href="./">返回看板</a>
+    <div class="doc-actions">
+      <a class="doc-link" href="cold-storage.html">方案总览</a>
+      <a class="doc-link" href="onepager.html">产品一页纸</a>
+      <a class="doc-link" href="quote.html">意向报价单</a>
+      <button type="button" class="doc-btn" onclick="window.print()">打印 / 存为 PDF</button>
+    </div>
+  </header>
+
+  <main class="sheet sheet-wide">
+    <div class="sheet-head">
+      <div>
+        <p class="sheet-kicker">增量方案 · AI 数据冷存储 · 实施手册</p>
+        <h1>把样机做出来：4 盘位冷存储节点</h1>
+      </div>
+      <p class="sheet-meta">内部实施页 · 2026.12<br>参考价未验证，采购前询价</p>
+    </div>
+
+    <p class="sheet-lede">目标：<b>一周内做出 1 台能演示、能交付的 4 盘位样机</b>（约 21–22 TB 可用）。先买料装出样机，按本手册完成 72 小时烤机并留下记录；客户确认后，用同一套流程交付同款。全程不接触客户数据，只用测试数据烤机。</p>
+
+    <section class="cold-sec">
+      <h2>1. 物料清单（4 盘位主机，不含盘）</h2>
+      <div class="table-wrap">
+        <table class="bom-table">
+          <thead>
+            <tr><th>类别</th><th>规格 / 示例</th><th>数量</th><th>参考价（估）</th><th>要点</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>主机平台</td><td>二手商用塔式工作站：Dell Precision T3620 / HP Z240 / 联想 P310 级，i5/i7 4 核</td><td>1</td><td>¥600–1,000</td><td>必须 ≥4 个 SATA 口、板载 1GbE、标准 ATX 电源位</td></tr>
+            <tr><td>备选平台</td><td>新 mini-ITX + Intel N100 / i3 + 16 GB</td><td>1</td><td>¥1,200–1,800</td><td>需确认 4 个 SATA；不够就加 SATA 扩展卡（约 ¥100）</td></tr>
+            <tr><td>内存</td><td>DDR4 16 GB（整机带 8 GB 就补一条 8 GB）</td><td>16 GB</td><td>¥150–300</td><td>ZFS 入门下限 16 GB</td></tr>
+            <tr><td>系统盘</td><td>128 GB SATA SSD 或 NVMe（主板支持哪种买哪种）</td><td>1</td><td>¥90–150</td><td>不用 U 盘长期跑系统</td></tr>
+            <tr><td>机箱</td><td>4 盘位 3.5" 热插拔 NAS 机箱（乔思伯 N2 级）</td><td>1</td><td>¥550–800</td><td>整机机箱能装 4 块 3.5" 可省掉，但换盘要拆机</td></tr>
+            <tr><td>硬盘</td><td>认证翻新企业级 <b>CMR</b> 8 TB</td><td>4（另冷备 1）</td><td>内部调拨</td><td>只选 CMR；逐块登记序列号、SMART；冷备盘不装机</td></tr>
+            <tr><td>网卡</td><td>Intel I226-V 2.5GbE PCIe</td><td>1</td><td>¥90–150</td><td>板载只有 1GbE 时才需要</td></tr>
+            <tr><td>电源</td><td>300–450 W 80+ 铜牌</td><td>1</td><td>¥200–300</td><td>二手工作站原装电源可用；确认 SATA 供电口 ≥4</td></tr>
+            <tr><td>UPS</td><td>山特 / APC 650 VA 级塔式，带 USB 通讯</td><td>1</td><td>¥400–600</td><td>整机 40–60 W，650 VA 可撑 15 分钟以上</td></tr>
+            <tr><td>线材小件</td><td>SATA 数据线 ×4、电源分线、扎带、盘位标签、防静电手环</td><td>1 套</td><td>¥80–150</td><td>数据线别用杂牌，接盘要卡紧</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cold-note">合计（不含盘）约 <b>¥2,200–3,500</b>，为 2026.12 估算，采购前按实价核对。可先不买 UPS 和 2.5GbE 网卡做软件调试，但交付前必须配齐。</p>
+    </section>
+
+    <section class="cold-sec">
+      <h2>2. 来料检验（半天）</h2>
+      <ul class="checklist">
+        <li>核对主机：CPU 型号、内存容量、SATA 口数量（数主板丝印 SATA0–SATA3）、网口速率、电源 SATA 供电头数量。</li>
+        <li>核对机箱：4 个热插拔盘位、背板接口类型（SATA 直连还是需要反向线）、盘托螺丝。</li>
+        <li>逐块登记硬盘：型号、序列号、固件版本、通电时间、重映射扇区数、待映射扇区数、UDMA CRC 错误数，写入《逐盘合规记录》同一行的硬件栏。</li>
+        <li>直接淘汰、不进冷存储的盘：重映射 &gt; 0、待映射 &gt; 0、离线不可读扇区 &gt; 0、自检失败、有异响。</li>
+        <li>给每块盘贴标签：<code>Bay1-SN末尾6位</code>，同型号冷备盘贴 <code>SPARE-SN末尾6位</code>。</li>
+      </ul>
+    </section>
+
+    <section class="cold-sec">
+      <h2>3. 装配（约 2 小时）</h2>
+      <ol class="build-steps">
+        <li><b>断电、戴防静电手环。</b>把主板、内存、系统 SSD、网卡装进机箱；系统 SSD 接 SATA0 或 M.2。</li>
+        <li><b>装 4 块盘。</b>按机箱盘位从左到右放 Bay1–Bay4；数据线分别接主板 SATA1–SATA4，电源接 SATA 供电；线束扎好不挡风道。</li>
+        <li><b>核对盘位映射。</b>开机进 BIOS，在存储页确认 5 块盘（1 SSD + 4 HDD）都能识别；拍照记录盘位与序列号对应表。</li>
+        <li><b>BIOS 设置。</b>SATA 模式 AHCI；关闭硬盘休眠 / 节能；关闭网卡 PXE 启动；开启来电自启（AC Power Recovery = On）；关闭 Secure Boot 或保留（TrueNAS 安装盘按需选 UEFI）。保存设置。</li>
+        <li><b>接网线和 UPS。</b>网线接 2.5GbE 口或板载口；UPS 电源接主机，USB 线接主机 USB。</li>
+      </ol>
+    </section>
+
+    <section class="cold-sec">
+      <h2>4. 安装 TrueNAS 与建池（约 1 小时，不含烤机）</h2>
+      <ol class="build-steps">
+        <li>
+          <b>写安装盘。</b>下载 TrueNAS SCALE 稳定版 ISO（固定一个版本，不追新），用 balenaEtcher / Rufus 写入 8 GB U 盘。
+        </li>
+        <li>
+          <b>装机。</b>U 盘启动 → Install → 选 128 GB SSD 为目标盘 → 设管理密码 → 重启拔 U 盘。首次进入控制台设静态 IP（例 <code>192.168.1.10/24</code>）、网关、DNS、时区 <code>Asia/Shanghai</code>、主机名 <code>cold-01</code>。
+        </li>
+        <li>
+          <b>Web 管理界面</b> <code>http://192.168.1.10</code>：改管理员密码；配置 NTP；配置 SMTP 告警邮箱（客户自己的邮箱，或先用自己的测试邮箱）；关闭不需要的服务（SMB 先不开，建池后再开）。
+        </li>
+        <li>
+          <b>建池（Storage → Create Pool）。</b>选 Bay1–Bay4 四块 8 TB，布局 <b>RAIDZ1</b>，池名 <code>tank</code>；<code>ashift=12</code> 保持默认；Encryption 选 <b>Key</b>，生成并下载密钥文件（两份：客户 U 盘 + 客户纸质保管；我们不留存）。注：样机阶段用测试密钥，重建时换客户密钥。
+        </li>
+        <li>
+          <b>建数据集。</b><code>tank/data</code> 下建 <code>raw</code>、<code>checkpoints</code>、<code>logs</code>、<code>models</code> 四个数据集；Recordsize <code>1M</code>、Compression <code>lz4</code>（或 zstd）、atime 关；对 <code>tank/data</code> 设每周快照保留 4 份。
+        </li>
+        <li>
+          <b>建账号与共享。</b>建组 <code>cold-users</code>；建账号 <code>client-rw</code>（随机 16 位密码，交付时交客户）；SMB 共享 <code>\\192.168.1.10\cold</code> → <code>/mnt/tank/data</code>，只允许 <code>client-rw</code> 读写，禁用 guest。Linux 训练机用 NFS：导出 <code>/mnt/tank/data</code> 给训练机 IP，按最小权限配置。
+        </li>
+        <li>
+          <b>S3 接口不默认装。</b>客户明确要 S3 才在同一台机开 MinIO（走 9000 端口），否则只维护 SMB/NFS 两套。
+        </li>
+      </ol>
+    </section>
+
+    <section class="cold-sec">
+      <h2>5. 备份与告警配置</h2>
+      <div class="soft-grid">
+        <div class="soft-card">
+          <h3>训练机 → 冷存储（NFS 示例）</h3>
+          <pre class="cmd">sudo mount -t nfs 192.168.1.10:/mnt/tank/data /mnt/cold
+# 增量同步原始数据（校验和比对，不删源）
+rclone sync /data/datasets /mnt/cold/raw --checksum --progress
+# 或直接 rsync
+rsync -avh --progress /data/datasets/ /mnt/cold/raw/</pre>
+          <p class="cold-note">训练机与冷存储之间 2.5GbE 直连或同交换机；冷存储只做归档，不做训练盘。</p>
+        </div>
+        <div class="soft-card">
+          <h3>第二份备份（3-2-1）</h3>
+          <pre class="cmd"># 在训练机或另一台机器上加密打包到第二位置
+restic -r s3:https://第二位置/桶 init
+restic -r s3:https://第二位置/桶 backup /data/datasets
+restic -r s3:https://第二位置/桶 check --read-data-subset=5%</pre>
+          <p class="cold-note">第二位置可以是客户已有对象存储、另一台机器或异地移动硬盘；合同写明由客户保留第二份。</p>
+        </div>
+        <div class="soft-card">
+          <h3>告警项（必须全开）</h3>
+          <ul>
+            <li>SMART 自检失败或属性劣化</li>
+            <li>ZFS Scrubbing 报错 / 池 DEGRADED</li>
+            <li>容量超过 80%</li>
+            <li>SMB / NFS 服务异常</li>
+            <li>UPS 断电 / 低电量（接 UPS 服务，断电 5 分钟自动关机）</li>
+          </ul>
+          <p class="cold-note">告警发客户邮箱；需要企业微信再接一个 Webhook 转发脚本，不默认做。</p>
+        </div>
+        <div class="soft-card">
+          <h3>定时任务</h3>
+          <ul>
+            <li>每月 1 日：<code>zpool scrub tank</code>（或 Web UI 定时任务，低峰时段）</li>
+            <li>每月 5 日：4 块盘轮流 SMART Long Test（一次一块，避免同时占 IO）</li>
+            <li>每天：检查容量与快照是否生成</li>
+            <li>每季度：抽 1 个文件从两份备份各读回一次</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="cold-sec">
+      <h2>6. 72 小时烤机与验收</h2>
+      <div class="table-wrap">
+        <table class="bom-table">
+          <thead>
+            <tr><th>顺序</th><th>动作</th><th>大概耗时</th><th>命令 / 操作</th><th>通过判据</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>D0</td>
+              <td>逐盘 SMART 长测</td>
+              <td>12–16 h</td>
+              <td><code>smartctl -t long /dev/sdX</code>（4 块并行）</td>
+              <td>4 块全过，<code>smartctl -l selftest</code> 无错误</td>
+            </tr>
+            <tr>
+              <td>D1</td>
+              <td>建池后写满校验（80% ≈ 17 TB）</td>
+              <td>30–40 h</td>
+              <td><code>fio --filename=/mnt/tank/data/burn.bin --size=17T --rw=write --bs=4M --verify=crc32c --do_verify=1 --verify_fatal=1 --end_fsync=1 --name=burn</code></td>
+              <td>fio 校验 0 错；<code>zpool scrub tank</code> 0 错误</td>
+            </tr>
+            <tr>
+              <td>D2</td>
+              <td>拔盘重建演练</td>
+              <td>12–20 h</td>
+              <td>热拔出 Bay4 盘 → 确认池 DEGRADED → 插入冷备盘 → Web UI Replace（或 <code>zpool replace tank 旧 /dev/disk/by-id/新</code>）</td>
+              <td>重建完成 100%，池恢复 ONLINE，无数据错</td>
+            </tr>
+            <tr>
+              <td>D3</td>
+              <td>功能与断电测试</td>
+              <td>2 h</td>
+              <td>Windows 走 SMB、Linux 走 NFS 各拷 20 GB 读回比对；拔掉 UPS 市电 5 分钟测试关机；正常重启两次</td>
+              <td>读回一致；断电后能正常启动并导入池</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cold-note">烤机结束把原 Bay4 盘装回（冷备盘回到货架待命），记录更换/重建时间；整机总耗时约 3 天。若任何一项失败，换盘重跑对应阶段，不跳过。</p>
+      <ul class="checklist">
+        <li>填写《样机烤机记录》：每块盘序列号、SMART 结果、fio 校验结果、scrub 结果、重建耗时、SMB/NFS 测速、断电测试结果、操作人、日期。</li>
+        <li>性能基线记一笔：2.5GbE 下大文件顺序读写约 250–280 MB/s，ZFS RAIDZ1 顺序读写满足即可，不追 IOPS。</li>
+      </ul>
+    </section>
+
+    <section class="cold-sec">
+      <h2>7. 交付前清空与交付</h2>
+      <ol class="build-steps">
+        <li><b>清空测试数据。</b>删除 <code>burn.bin</code> 与全部测试数据集 → 销毁并用客户密钥重建池（或重新生成池密钥并交客户）→ 重新建 <code>raw / checkpoints / logs / models</code> 数据集与快照任务。</li>
+        <li><b>按客户网络改配置。</b>静态 IP、网关、DNS 改为客户网段；建 <code>client-rw</code> 账号与共享；配好客户告警邮箱和 UPS。</li>
+        <li><b>30 分钟交付培训。</b>现场或远程教：SMB/NFS 挂载、上传读回、看容量和告警、自己换冷备盘前先联系谁、密钥怎么保管。</li>
+        <li><b>交料清单。</b>盘序列号与清除记录表、池加密密钥（客户保管，签字确认收到）、IP/账号/共享名、一页操作说明、告警邮箱、保修与年服务范围。</li>
+        <li><b>合同口径。</b>写明客户自行保留第二份备份、我们不承担数据丢失责任；运维只远程看 SMART/ZFS 状态，不读数据内容。</li>
+      </ol>
+    </section>
+
+    <section class="cold-sec">
+      <h2>8. 年检与换盘 SOP</h2>
+      <div class="soft-grid">
+        <div class="soft-card">
+          <h3>每月远程只看状态（10 分钟）</h3>
+          <pre class="cmd">zpool status -v
+zpool list -o name,size,alloc,cap
+smartctl -H -A /dev/sdX
+zpool status -t</pre>
+          <p class="cold-note">只看 SMART、池状态、容量、scrub 结果；不挂载、不读客户数据内容。异常项记入月检表并通知客户。</p>
+        </div>
+        <div class="soft-card">
+          <h3>换盘（故障盘 → 冷备盘）</h3>
+          <ol class="mini-steps">
+            <li>确认故障盘序列号与盘位。</li>
+            <li>热拔故障盘，插入同型号冷备盘（序列号记入台账）。</li>
+            <li>Web UI 或 <code>zpool replace tank /dev/disk/by-id/旧 /dev/disk/by-id/新</code>。</li>
+            <li>等 resilver 100%，<code>zpool status</code> ONLINE；旧盘贴“故障”标签退回或报废。</li>
+            <li>补 1 块新冷备盘入库；通知客户已换盘及新序列号。</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="cold-sec">
+      <h2>9. 样机落地节奏（1 周）</h2>
+      <ol class="phase-list">
+        <li>
+          <span class="phase-when">第 1–2 天</span>
+          <div><h3>采购 + 来料检验</h3><p>按 BOM 下单主机、机箱、内存、SSD、UPS；旧盘从内部调拨并做 SMART 初筛。</p></div>
+          <span class="phase-judge">判据：料齐、盘号登记完</span>
+        </li>
+        <li>
+          <span class="phase-when">第 2–3 天</span>
+          <div><h3>装配 + 装系统 + 建池</h3><p>按第 3–5 节完成装配、TrueNAS 安装、RAIDZ1 建池、SMB/NFS 与告警。</p></div>
+          <span class="phase-judge">判据：训练机可写入并读回</span>
+        </li>
+        <li>
+          <span class="phase-when">第 3–6 天</span>
+          <div><h3>72 小时烤机</h3><p>SMART 长测 → 写满校验 → 拔盘重建 → 断电与双协议测试；填烤机记录。</p></div>
+          <span class="phase-judge">判据：四项全过且留有记录</span>
+        </li>
+        <li>
+          <span class="phase-when">第 6–7 天</span>
+          <div><h3>样机复命 + 找设计伙伴</h3><p>清空测试数据、整理演示口径；拿样机参数填需求表模板，联系 5 家候选中的 1 家。</p></div>
+          <span class="phase-judge">判据：样机可演示，客户确认配置</span>
+        </li>
+      </ol>
+    </section>
+
+    <section class="cold-sec">
+      <h2>10. 边界与不做</h2>
+      <div class="warn-box">
+        <ul>
+          <li><b>样机只用测试数据</b>：不拿任何客户数据试机；客户数据在交付后由客户自己写入。</li>
+          <li><b>不默认上 S3 / 虚拟化 / 双机高可用</b>：4 盘位单机 + 客户第二份备份就是首期方案。</li>
+          <li><b>不承诺数据恢复</b>：硬件更换与配置我们负责，数据内容与备份由客户负责；RAID 不是备份。</li>
+          <li><b>合规口径不变</b>：盘在装机前已按 GB 46864 流程清除并留逐盘记录；对外不称“官方认证”。</li>
+          <li><b>密钥不外流</b>：加密密钥由客户保管，我们不留存、不写入内部文档；样机测试密钥交付前销毁。</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="sheet-foot">
+      <div><span>对应任务</span><strong>E5 冷存储方案试点（样机）</strong></div>
+      <div><span>下一步</span><strong>按 BOM 备料，1 周内做出 4 盘位样机</strong></div>
+      <div><span>更新日期</span><strong>2026-12-17</strong></div>
+    </footer>
+  </main>
+</body>
+</html>

@@ -473,3 +473,50 @@ body.doc {
   .cold-sec { break-inside: avoid; }
   .config-card { break-inside: avoid; }
 }
+
+/* cold storage build manual */
+
+.table-wrap { overflow-x: auto; margin-top: 6px; }
+.bom-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.6; }
+.bom-table th { text-align: left; font-weight: 700; font-size: 12px; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+.bom-table td { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); color: var(--ink-2); vertical-align: top; }
+.bom-table td:first-child { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.bom-table tr:nth-child(even) td { background: #f7f9fa; }
+.bom-table code, .checklist code, .build-steps code, .soft-card code, .cmd { font-family: var(--font-mono); font-size: 12px; background: var(--base); padding: 1px 5px; border-radius: 2px; color: var(--ink); }
+
+.checklist { display: grid; gap: 7px; margin-top: 8px; }
+.checklist li { position: relative; padding-left: 20px; font-size: 13.5px; color: var(--ink-2); line-height: 1.65; }
+.checklist li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--teal); font-weight: 800; font-size: 12px; }
+
+.build-steps { counter-reset: bs; display: grid; gap: 10px; margin-top: 4px; }
+.build-steps li { position: relative; padding-left: 34px; font-size: 13.5px; color: var(--ink-2); line-height: 1.7; }
+.build-steps li::before { counter-increment: bs; content: counter(bs); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; display: grid; place-items: center; background: var(--ink); color: #fff; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; border-radius: 50%; }
+.build-steps b { color: var(--ink); }
+
+pre.cmd {
+  display: block;
+  padding: 11px 13px;
+  margin: 4px 0 8px;
+  background: var(--ink);
+  color: #dfeaee;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-x: auto;
+  white-space: pre;
+}
+pre.cmd code { background: none; padding: 0; color: inherit; }
+
+.mini-steps { counter-reset: ms; display: grid; gap: 6px; }
+.mini-steps li { position: relative; padding-left: 22px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.mini-steps li::before { counter-increment: ms; content: counter(ms) "."; position: absolute; left: 0; font-family: var(--font-mono); font-weight: 700; color: var(--amber); }
+
+@media (max-width: 860px) {
+  .build-steps li { font-size: 13px; }
+  .bom-table { min-width: 640px; }
+}
+
+@media (max-width: 600px) {
+  .doc-cold .doc-link { display: none; }
+}
