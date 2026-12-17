@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>意向报价单｜企业存储资产合规退役与再利用</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body class="doc">
+  <header class="doc-bar">
+    <a class="doc-back" href="./">返回看板</a>
+    <div class="doc-actions">
+      <a class="doc-link" href="onepager.html">产品一页纸</a>
+      <button type="button" class="doc-btn" onclick="window.print()">打印 / 存为 PDF</button>
+    </div>
+  </header>
+
+  <main class="sheet sheet-quote">
+    <div class="sheet-head">
+      <div>
+        <p class="sheet-kicker">企业存储资产 · 合规退役与再利用</p>
+        <h1>意向报价单</h1>
+      </div>
+      <p class="sheet-meta">非正式合同<br>有效期 7 天 · 以正式合同为准</p>
+    </div>
+
+    <div class="quote-meta">
+      <label>报价编号 <input id="q-no" type="text" spellcheck="false"></label>
+      <label>日期 <input id="q-date" type="date"></label>
+      <label>客户编号 <input id="q-client" type="text" value="C-BUY-001" spellcheck="false"></label>
+      <label>对接人角色 <input id="q-role" type="text" placeholder="采购 / 老板 / 运维负责人"></label>
+    </div>
+
+    <table class="quote-table">
+      <thead>
+        <tr><th>项目</th><th>规格 / 说明</th><th>数量</th><th>单价（元）</th><th>小计（元）</th></tr>
+      </thead>
+      <tbody id="quote-rows">
+        <tr class="quote-row">
+          <td>
+            <select class="q-product" aria-label="产品">
+              <option value="认证翻新企业级 HDD" selected>认证翻新企业级 HDD</option>
+              <option value="合规清除 + 检测服务">合规清除 + 检测服务</option>
+              <option value="小批量 ITAD 退役包">小批量 ITAD 退役包</option>
+              <option value="其他">其他</option>
+            </select>
+          </td>
+          <td><input class="q-desc" type="text" value="企业级 SATA HDD · 等级 A · 保修 180 天" aria-label="规格说明"></td>
+          <td><input class="q-qty" type="number" min="0" step="1" value="30" aria-label="数量"></td>
+          <td><input class="q-price" type="number" min="0" step="1" value="1600" aria-label="单价"></td>
+          <td class="q-sub">¥48,000</td>
+        </tr>
+        <tr class="quote-row">
+          <td>
+            <select class="q-product" aria-label="产品">
+              <option value="" selected>— 无 —</option>
+              <option value="认证翻新企业级 HDD">认证翻新企业级 HDD</option>
+              <option value="合规清除 + 检测服务">合规清除 + 检测服务</option>
+              <option value="小批量 ITAD 退役包">小批量 ITAD 退役包</option>
+              <option value="其他">其他</option>
+            </select>
+          </td>
+          <td><input class="q-desc" type="text" value="" aria-label="规格说明" placeholder="容量 / 等级 / 服务内容"></td>
+          <td><input class="q-qty" type="number" min="0" step="1" value="" aria-label="数量"></td>
+          <td><input class="q-price" type="number" min="0" step="1" value="" aria-label="单价"></td>
+          <td class="q-sub">—</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="quote-hint">参考价：认证翻新盘 ¥1,550–1,700/块 · 清除服务 16TB ¥150–200/块（8TB ¥100–130，SSD ¥30–60）· ITAD 约 ¥230/块（100 块约 ¥2.3 万）。</p>
+
+    <div class="quote-totals">
+      <label class="quote-tax">价格口径
+        <select id="q-taxmode">
+          <option value="incl" selected>含税价（增值税率 13%）</option>
+          <option value="excl">未税价（另加增值税 13%）</option>
+        </select>
+      </label>
+      <dl>
+        <div><dt>合计（不含税）</dt><dd id="t-net">—</dd></div>
+        <div><dt>增值税（13%）</dt><dd id="t-vat">—</dd></div>
+        <div class="t-total"><dt>价税合计</dt><dd id="t-total">—</dd></div>
+      </dl>
+    </div>
+
+    <dl class="quote-terms">
+      <div><dt>交付周期</dt><dd><input id="q-delivery" type="text" value="确认后 3–7 天发货（批量另议）"></dd></div>
+      <div><dt>付款条件</dt><dd>
+        <select id="q-pay">
+          <option selected>先款后货</option>
+          <option>账期（需审批）</option>
+          <option>其他（见备注）</option>
+        </select>
+      </dd></div>
+      <div><dt>保修</dt><dd><input id="q-warranty" type="text" value="按等级：A 180 天 / B 90 天 / C 30 天"></dd></div>
+      <div><dt>报价有效期</dt><dd>7 天（自报价日起）</dd></div>
+    </dl>
+
+    <div class="quote-block">
+      <h3>合规说明</h3>
+      <p>所供再售盘均已完成数据清除并留存记录，按 GB 46864 流程执行（HDD 至少覆写 3 遍、含 1 遍随机数；SSD 至少 1 遍覆写或块擦除）；随货提供序列号、清除记录与检测结果。对外表述为“按 GB 46864 流程执行”，不出具“官方认证”字样。</p>
+    </div>
+
+    <div class="quote-block">
+      <h3>备注</h3>
+      <textarea id="q-notes" rows="3" placeholder="型号 / 容量明细、交期、账期条件等">先款后货；报价含清除记录与检测；客户信息仅记录匿名编号。</textarea>
+    </div>
+
+    <div class="quote-sign">
+      <div><span>报价方（盖章）</span><strong>&nbsp;</strong></div>
+      <div><span>客户确认（签字 / 盖章）</span><strong>&nbsp;</strong></div>
+      <div><span>日期</span><strong>&nbsp;</strong></div>
+    </div>
+
+    <p class="quote-foot">本页只在本机浏览器计算，不保存、不上传任何信息；填写时不要写入客户个人姓名、电话、身份证等个人信息，只用匿名客户编号。低于底价、账期与合同条款需内部审批后生效。</p>
+  </main>
+
+  <script src="quote.js"></script>
+</body>
+</html>
