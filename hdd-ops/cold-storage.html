@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>AI 数据冷存储方案｜旧盘再利用</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body class="doc doc-cold">
+  <header class="doc-bar">
+    <a class="doc-back" href="./">返回看板</a>
+    <div class="doc-actions">
+      <a class="doc-link" href="onepager.html">产品一页纸</a>
+      <a class="doc-link" href="quote.html">意向报价单</a>
+      <button type="button" class="doc-btn" onclick="window.print()">打印 / 存为 PDF</button>
+    </div>
+  </header>
+
+  <main class="sheet sheet-wide">
+    <div class="sheet-head">
+      <div>
+        <p class="sheet-kicker">增量方案 · AI 数据冷存储</p>
+        <h1>旧盘新用：给 AI 小团队的冷存储节点</h1>
+      </div>
+      <p class="sheet-meta">内部方案页 · 2026.12<br>示例配置，参数待实测</p>
+    </div>
+
+    <p class="sheet-lede">我们唯一的优势是认证翻新旧盘。把它用在物理上最合适的地方——<b>写多读少、容量敏感、速度不敏感</b>的 AI 冷数据：原始数据集、训练 checkpoint、日志与模型归档。客户数据留在客户自己手里；我们卖“认证盘 + 预装好的节点 + 交付与年检”。</p>
+
+    <section class="cold-sec">
+      <h2>1. 先划清边界：只接冷数据</h2>
+      <div class="fit-grid">
+        <div class="fit fit-yes">
+          <h3>适合</h3>
+          <ul>
+            <li>AI 创业小团队：数据集、checkpoint、实验日志归档</li>
+            <li>视频 / 图像 / 3D 工作室：原始素材与成品归档</li>
+            <li>高校实验室：论文数据、采集原始数据长期保存</li>
+            <li>私有化 AI 一体机集成商：给客户配一台归档机</li>
+          </ul>
+        </div>
+        <div class="fit fit-no">
+          <h3>不接 / 不承诺</h3>
+          <ul>
+            <li>训练热数据、实时推理、数据库在线盘</li>
+            <li>要求 7×24 不停机、零丢失的关键业务</li>
+            <li>没有第二份备份、只靠一台机器的“唯一副本”</li>
+            <li>单盘顺序读写超过 200 MB/s 的高吞吐场景</li>
+          </ul>
+        </div>
+      </div>
+      <p class="cold-note">旧盘是“便宜的离线容量”，不是“便宜的在线性能”。把定位说清楚，客户预期就不会跑偏。</p>
+    </section>
+
+    <section class="cold-sec">
+      <h2>2. 方案架构</h2>
+      <div class="cold-flow" role="img" aria-label="训练机热数据经网络写入冷存储节点，再异步备份第二份">
+        <div class="flow-node">
+          <span>热数据</span>
+          <strong>AI 训练机 / 工作站</strong>
+          <p>NVMe 或本地盘放正在用的数据</p>
+        </div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="flow-node flow-main">
+          <span>冷存储节点</span>
+          <strong>ZFS RAIDZ + S3/SMB</strong>
+          <p>认证翻新企业级 HDD · 快照 · 月度 scrub · SMART 告警</p>
+        </div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="flow-node">
+          <span>第二份</span>
+          <strong>3-2-1 备份</strong>
+          <p>restic / rclone 到另一台机器或异地</p>
+        </div>
+      </div>
+      <div class="cold-specs">
+        <p><b>怎么写入</b>训练机用 rclone / rsync / restic 推到节点；或直接挂 SMB / NFS / S3（MinIO）当归档盘。</p>
+        <p><b>怎么找数据</b>目录按项目 / 日期 / 版本命名，节点保留快照；checkpoint 只留最近 N 份在热盘，旧的移入冷盘。</p>
+        <p><b>怎么保命</b>RAID 只防单盘坏，不等于备份；合同写明建议客户保留第二份，重要项目至少 2 份、其中 1 份异地。</p>
+      </div>
+    </section>
+
+    <section class="cold-sec">
+      <h2>3. 软硬件配置</h2>
+      <div class="config-grid">
+        <article class="config-card">
+          <span class="sheet-tag">入门 · 4 盘位</span>
+          <h3>约 21–22 TB 可用</h3>
+          <table class="spec-table">
+            <tr><th>主机</th><td>x86 4 核 / 16 GB 内存 / 128 GB SSD 系统盘（二手工作站或小主机）</td></tr>
+            <tr><th>硬盘</th><td>4 × 企业级 CMR 8 TB 认证翻新盘（RAIDZ1，可用约 3 块容量）</td></tr>
+            <tr><th>网络</th><td>2.5 GbE（约 280 MB/s，与单盘速度匹配）</td></tr>
+            <tr><th>供电</th><td>UPS 一台；整机约 40–60 W</td></tr>
+            <tr><th>留给谁</th><td>数据量 10–15 TB、年增 3–5 TB 的小团队 / 工作室</td></tr>
+          </table>
+        </article>
+        <article class="config-card">
+          <span class="sheet-tag">进阶 · 8 盘位</span>
+          <h3>约 30–40 TB 可用</h3>
+          <table class="spec-table">
+            <tr><th>主机</th><td>x86 6–8 核 / 32–64 GB 内存 / 256 GB SSD 系统盘</td></tr>
+            <tr><th>硬盘</th><td>6 × 企业级 CMR 8–12 TB 认证翻新盘（RAIDZ2，可用约 4 块容量）+ 1 块冷备</td></tr>
+            <tr><th>网络</th><td>2.5 GbE 标配；多机并发读写可选 10 GbE</td></tr>
+            <tr><th>供电</th><td>UPS 一台；整机约 70–100 W</td></tr>
+            <tr><th>留给谁</th><td>数据量 20–35 TB、多人共用的团队或集成商项目</td></tr>
+          </table>
+        </article>
+      </div>
+
+      <div class="soft-grid">
+        <div class="soft-card">
+          <h3>软件（建议默认）</h3>
+          <ul>
+            <li><b>TrueNAS SCALE</b>：ZFS、SMB / NFS 共享、快照、Scrub、SMART 告警都有界面，小客户能自己看</li>
+            <li><b>备选：Ubuntu + ZFS + MinIO</b>：客户明确要 S3 接口、或有开发人员自己维护时用</li>
+            <li><b>备份</b>：restic / rclone / rsync 定时推到第二份位置</li>
+            <li><b>加密</b>：ZFS 原生加密或 LUKS；密钥由客户保管，我们不存</li>
+            <li><b>告警</b>：SMART 失败、Scrub 报错、容量超 80% 发邮件或企业微信</li>
+          </ul>
+        </div>
+        <div class="soft-card">
+          <h3>装机硬规矩</h3>
+          <ul>
+            <li>只用 CMR 盘，不用 SMR 盘（SMR 在 ZFS 重建时极慢）</li>
+            <li>ZFS 内存按每 1 TB 可用容量约 1 GB 配；入门 16 GB 起</li>
+            <li>可用容量不超过总容量的 80%，留重建余量</li>
+            <li>交付前每块盘做 SMART 长测 + 写满校验，整机烤机 72 小时</li>
+            <li>每台至少留 1 块同型号冷备盘，故障直接换</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="cold-sec">
+      <h2>4. 怎么推进（5 步）</h2>
+      <ol class="phase-list">
+        <li>
+          <span class="phase-when">第 1 周</span>
+          <div><h3>锁定 1 家设计伙伴</h3><p>从 AI 小团队、视频工作室、高校实验室里找 1 家；填需求表：现有数据量、年增、读写频率、要 SMB 还是 S3、预算。</p></div>
+          <span class="phase-judge">判据：需求表填完</span>
+        </li>
+        <li>
+          <span class="phase-when">第 1–2 周</span>
+          <div><h3>出配置单 + 报价</h3><p>按可用容量选 4 盘位或 8 盘位；列明盘型号、数量、主机、UPS、装配调试、年服务。同步发《产品一页纸》。</p></div>
+          <span class="phase-judge">判据：客户确认配置</span>
+        </li>
+        <li>
+          <span class="phase-when">第 2–3 周</span>
+          <div><h3>装盘 + 烤机 72 小时</h3><p>逐盘 SMART 长测、建 RAIDZ、写满再读回校验、模拟拔一块盘重建；记录每块盘序列号与清除记录。</p></div>
+          <span class="phase-judge">判据：72h 无错 + 拔盘可重建</span>
+        </li>
+        <li>
+          <span class="phase-when">第 3–4 周</span>
+          <div><h3>交付 + 30 分钟培训</h3><p>上门或远程接入；配好共享账号、迁移脚本、第二份备份；教客户看容量、看告警、自己拷回数据。</p></div>
+          <span class="phase-judge">判据：客户自己完成一次写入和读回</span>
+        </li>
+        <li>
+          <span class="phase-when">第 2 个月起</span>
+          <div><h3>年检 + 复制</h3><p>远程看 SMART 和 Scrub；故障盘按保修换新。拿这家做案例，复制给同类团队或 AI 一体机集成商。</p></div>
+          <span class="phase-judge">判据：1 家年检签约 → 第 2 家同型客户</span>
+        </li>
+      </ol>
+    </section>
+
+    <section class="cold-sec">
+      <h2>5. 报价思路</h2>
+      <div class="price-grid">
+        <div class="price-card">
+          <h3>钱从哪几项来</h3>
+          <p>整机买断 = 认证翻新盘 + 主机与配件 + 装配烤机工时 + UPS / 网络；<br>年度服务 = 远程巡检 + 故障盘更换（按保修）+ 电话支持。</p>
+          <p class="price-formula">报价 = 盘成本 + 主机配件 + 装配烤机 + 年服务费</p>
+          <p class="cold-note">具体单价用真实盘价、主机价和装配工时填；对外只报“整机价 + 年服务价”，不拆成本。</p>
+        </div>
+        <div class="price-card">
+          <h3>先给客户的两种问法</h3>
+          <p><b>问数据量</b>“现在有多少 TB 冷数据、每年增加多少、多久读一次？”——决定盘数和是否上 8 盘位。</p>
+          <p><b>问怎么用</b>“平时从训练机怎么拷数据、要不要像网盘或 S3 一样挂载？”——决定 TrueNAS 还是 MinIO。</p>
+          <p class="cold-note">首单建议整机买断 + 先款后货，不做托管、不收客户数据。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cold-sec">
+      <h2>6. 风险与边界</h2>
+      <div class="warn-box">
+        <ul>
+          <li><b>旧盘故障率高于新盘</b>：靠 RAIDZ + 冷备盘 + 分级保修 + 交付前烤机兜底；不卖单盘无冗余配置。</li>
+          <li><b>不承担客户数据丢失责任</b>：合同写明客户自行保留第二份备份；我们负责硬件与配置，数据内容归客户。</li>
+          <li><b>合规</b>：盘在交付前已按 GB 46864 流程完成清除并留存逐盘记录；对外只说出具清除记录，不称“官方认证”。</li>
+          <li><b>不碰客户数据</b>：不复制、不分析客户数据；运维远程只看看 SMART、ZFS 状态和日志，不读数据内容。</li>
+          <li><b>不做大项目</b>：单客户先 1 台、先 1 家；跑通交付与年检，再复制。</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="sheet-foot">
+      <div><span>对应任务</span><strong>增量产品线 · 冷存储方案试点</strong></div>
+      <div><span>下一步</span><strong>锁定 1 家设计伙伴，填需求表</strong></div>
+      <div><span>更新日期</span><strong>2026-12-17</strong></div>
+    </footer>
+  </main>
+</body>
+</html>
