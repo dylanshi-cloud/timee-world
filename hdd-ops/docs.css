@@ -284,7 +284,7 @@ body.doc {
 
 .doc-links {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: clamp(16px, 2vw, 24px);
   margin-top: clamp(20px, 2.4vw, 32px);
 }
@@ -308,6 +308,48 @@ body.doc {
   font-size: 12px;
   font-weight: 600;
   padding: 4px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--paper);
+  white-space: nowrap;
+}
+
+.doc-group {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(16px, 2.4vw, 32px);
+  align-items: center;
+  margin-top: clamp(16px, 2vw, 24px);
+  padding: 20px 22px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-left: 4px solid var(--amber);
+  border-radius: 4px;
+}
+.doc-group-tag { display: block; font-size: 12px; font-weight: 700; color: var(--amber); letter-spacing: 0.04em; margin-bottom: 4px; }
+.doc-group strong { display: block; font-size: 17px; font-weight: 800; }
+.doc-group p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-top: 4px; }
+.doc-group-links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.doc-group-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--base);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.doc-group-link:hover { background: var(--amber-soft); border-color: var(--amber); }
+.doc-group-link strong { font-size: 14px; }
+.doc-group-link span { display: block; font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.doc-group-link i {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
   border: 1px solid var(--ink);
   border-radius: 2px;
   background: var(--paper);
@@ -515,6 +557,12 @@ pre.cmd code { background: none; padding: 0; color: inherit; }
 @media (max-width: 860px) {
   .build-steps li { font-size: 13px; }
   .bom-table { min-width: 640px; }
+  .doc-group { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .doc-cold .doc-link { display: none; }
+  .doc-group-links { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 600px) {
