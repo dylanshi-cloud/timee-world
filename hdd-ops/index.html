@@ -8,6 +8,28 @@
   <title>运营看板｜存储资产合规再利用</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="docs.css">
+  <style>
+    .cmp-callout { background:#fff7ee; border:1px solid var(--line); border-left:4px solid var(--amber); padding:12px 16px; font-size:14px; line-height:1.7; margin:6px 0 22px; }
+    .cmp-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:10px 0 24px; }
+    .cmp-card { background:#fff; border:1px solid var(--line); border-top:3px solid var(--ink); padding:12px 12px 10px; }
+    .cmp-card span { display:inline-block; font-family:var(--font-mono); font-size:12px; color:var(--amber); font-weight:700; }
+    .cmp-card b { display:block; font-size:13.5px; margin:2px 0 6px; line-height:1.4; }
+    .cmp-card p { margin:0; font-size:12.5px; color:var(--ink-2); line-height:1.6; }
+    .cmp-card a { color:var(--teal); }
+    .cmp-sub { font-size:15px; margin:22px 0 6px; }
+    .cmp-table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); font-size:13px; margin:8px 0 8px; }
+    .cmp-table th, .cmp-table td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line-soft); line-height:1.6; }
+    .cmp-table th { background:var(--ink); color:var(--paper); font-weight:600; font-size:12px; letter-spacing:.03em; }
+    .cmp-table td:first-child { font-family:var(--font-mono); white-space:nowrap; }
+    .cmp-steps { margin:8px 0 6px; padding-left:20px; font-size:13.5px; line-height:1.75; }
+    .cmp-steps li { margin:3px 0; }
+    .cmp-note { font-size:12.5px; color:var(--muted); margin:4px 0 0; }
+    .cmp-links { font-size:13px; margin:8px 0 0; }
+    .cmp-links a { color:var(--teal); }
+    .cmp-decisions { margin:8px 0 0; padding-left:18px; font-size:13.5px; line-height:1.75; }
+    @media (max-width: 980px) { .cmp-grid { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width: 560px) { .cmp-grid { grid-template-columns:1fr; } }
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -30,12 +52,14 @@
       <a href="#source">从哪来</a>
       <a href="#who">卖给谁</a>
       <a href="#how">怎么卖</a>
+      <a href="#compliance">合规</a>
       <a href="#docs">资料</a>
+      <a href="#next">下一步</a>
       <a href="#next">下一步</a>
     </nav>
     <div class="snapshot">
       <span class="snapshot-dot" aria-hidden="true"></span>
-      静态快照 · 2026.12.17
+      静态快照 · 2026.12.18
     </div>
   </header>
 
@@ -267,8 +291,8 @@
         </a>
         <a class="doc-card" href="../hdd-channels/">
           <div>
-            <strong>渠道合规推进计划</strong>
-            <span>to B / 天猫京东 / 出口的先决条件、12 周路线与待拍板（2026-12-18）</span>
+            <strong>渠道合规 · 详细版</strong>
+            <span>12 周路线、法规来源、待确认项清单（已在第 03 节压缩呈现）</span>
           </div>
           <i>打开</i>
         </a>
@@ -293,11 +317,75 @@
       </div>
     </section>
 
+    <section class="section" id="compliance">
+      <div class="section-head">
+        <div>
+          <p class="section-index">03 / 合规与渠道推进（2026-12-18）</p>
+          <h2>先过合规关，<br>再按顺序开渠道。</h2>
+        </div>
+        <p class="section-intro">B2B、天猫/京东、出口共用一套底座：数据清除、旧货标识、真实宣传、主体资质。法定截止 2027-01-01；2026-12-31 是内部提前量。</p>
+      </div>
+
+      <div class="cmp-callout"><strong>先澄清：</strong>GB 46864 不设行政许可、备案或官方认证。它约束行为：制度 + 负责人 + 操作规程；合格工具（HDD 覆写 ≥3 次且含 1 次随机数）；销售前验证；未清除禁止再售和出境，损坏盘物理销毁；记录留存 ≥3 年可追溯；逐盘标识。对外只说“按 GB 46864 流程执行”。</div>
+
+      <h3 class="cmp-sub">一条红线 + 五步手续（0 先行，4 并行）</h3>
+      <div class="cmp-grid">
+        <div class="cmp-card"><span>0 · 今天</span><b>定口径与注册要素</b><p>发<a href="four-questions.html">律师/代账问询</a>；拍板股东/法人/注册资本/注册地/纳税人资格；确认经营范围规范表述。5 个工作日。</p></div>
+        <div class="cmp-card"><span>1 · 第 1–2 周</span><b>核名注册 → 开户 → 税务报到</b><p>经营范围：再生资源回收（除生产性废旧金属）、旧货/二手电子产品销售、计算机及办公设备维修、电子产品销售、互联网销售、货物进出口。核定数电票。</p></div>
+        <div class="cmp-card"><span>2 · 第 2 周</span><b>商务再生资源备案</b><p>商务部系统/属地商务局，拿备案证明。仅自然人到货时申请反向开票（≤500 万/12 个月，个税 0.5% 预缴，简易计税只开普票）。</p></div>
+        <div class="cmp-card"><span>3 · 执照后 15 日内</span><b>属地公安备案</b><p>县级公安备案；确认省级特种行业要求（旧电脑是否纳入、监控、身份查验、序列号登记）。可与第 2 步同日。</p></div>
+        <div class="cmp-card"><span>4 · 今天起</span><b>清除工具 + 台账 + 规程 + 负责人</b><p>不等注册：开源/自研脚本跑 10 块样盘；商业清除工具等跑通 100–300 台或客户/平台要求再买。</p></div>
+      </div>
+
+      <h3 class="cmp-sub">三渠道顺序与门槛</h3>
+      <table class="cmp-table">
+        <thead><tr><th>顺序</th><th>渠道</th><th>额外要具备</th><th>试点</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><b>B2B 批发/平台店（已有）</b></td><td>分级检测、清除记录、分级保修、合同</td><td>沿用 2 家 B2B + 1 家 ITAD</td></tr>
+          <tr><td>2</td><td><b>京东拍拍二手</b></td><td>邀约码、企业店、经营范围含二手、CMA/CNAS 质检报告、货源/场地/检测体系、保证金（待采销确认）</td><td>≤5 SKU 上架，出首单</td></tr>
+          <tr><td>3</td><td><b>天猫</b></td><td>先确认二手/翻新硬盘类目是否开放及主体/授权/保证金要求（未查到官方口径）</td><td>开放则用同一材料包申请</td></tr>
+          <tr><td>4</td><td><b>出口小单</b></td><td>出口备案 + HS 8471.70 预归类；欧盟 CE/RoHS/WEEE/GPSR + 欧盟责任人；香港 2025-01-01 起 EEW 许可；未清除禁出境</td><td>≤50 台，先港澳/东南亚</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="cmp-sub">逐盘清除 SOP（一页）</h3>
+      <ol class="cmp-steps">
+        <li><b>登记</b>：盘ID/二维码、序列号、来源编号、初检；不访问、不留存客户数据。</li>
+        <li><b>清除</b>：HDD 覆写 ≥3 次且 ≥1 次随机数；记录工具及版本、遍数、范围、起止时间。</li>
+        <li><b>验证</b>：读回校验（全盘/抽样）；不通过重清，二次失败停售或物理销毁。</li>
+        <li><b>标识</b>：贴清除标识/二维码；盘体与包装标“旧货/二手/翻新”；扫码可见序列号、清除结果、保修起止。</li>
+        <li><b>出证归档</b>：证书编号；归档 <code>/archive/YYYY/MM/&lt;盘ID&gt;/</code>；留存 ≥3 年。</li>
+        <li><b>出库</b>：登记匿名客户编号与出库日期；未清除盘禁止再售或出口。</li>
+      </ol>
+      <p class="cmp-note">异常：损坏无法软件清除 → 物理销毁并登记销毁编号与见证人。角色：负责人 / 操作人 / 复核人各 1 名。每月抽查 ≥5%，缺失即停售整改。</p>
+
+      <h3 class="cmp-sub">逐盘台账字段（31 列，模板可下载）</h3>
+      <table class="cmp-table">
+        <thead><tr><th>分组</th><th>字段</th></tr></thead>
+        <tbody>
+          <tr><td>盘与来源</td><td>记录ID、盘ID/二维码、品牌、型号、容量TB、序列号、来源编号(匿名)、入库日期、初检结论、维修/翻新内容</td></tr>
+          <tr><td>清除</td><td>清除方法、清除工具及版本、覆写遍数、随机覆写遍数、清除范围、清除开始、清除结束</td></tr>
+          <tr><td>验证与人</td><td>验证方法、验证结果、清除日期、操作人、复核人(负责人)</td></tr>
+          <tr><td>标识与证书</td><td>清除标识编号、证书编号</td></tr>
+          <tr><td>去向与留存</td><td>去向客户编号(匿名)、出库日期、保修截止、留存到期日(3年)、物理销毁编号(如适用)、记录归档路径、备注</td></tr>
+        </tbody>
+      </table>
+      <p class="cmp-links"><a href="compliance-ledger-template.csv" download>下载逐盘合规记录模板.csv</a> · <a href="four-questions.html">律师/代账问询（发送稿）</a> · <a href="../hdd-channels/">详细版：12 周路线与依据</a></p>
+
+      <h3 class="cmp-sub">已拍板（2026-12-18）</h3>
+      <ul class="cmp-decisions">
+        <li><b>有限重开</b>：仅 B2B 平台店（京东拍拍/天猫企业店）+ 出口小单；不做 C 端零售、不投流、不备海外仓。</li>
+        <li><b>授权律师+代账</b>一次书面审查；未出意见前不改经营范围、不交平台保证金。</li>
+        <li><b>清除记录</b>：2026-12-31 前再售/出口盘 100% 覆盖（内部提前量）；未覆盖暂停新渠道上架。</li>
+        <li><b>对外口径</b>：全部标“二手/翻新/旧货”，禁用“全新/原厂/官方认证/官翻”；原品牌仅用于指示商品来源。</li>
+      </ul>
+    </section>
+
     <section class="section next" id="next">
       <div class="section-head">
         <div>
-          <p class="section-index">03 / 下一步</p>
-          <h2>公司接下来<br>就做这六件事。</h2>
+          <p class="section-index">04 / 业务推进</p>
+          <h2>业务六步：<br>从接口到月供。</h2>
         </div>
         <p class="section-intro">照着光标一步一步走：每步只写谁来做、做完什么算过。点“下一步”或直接点某一步，光标会移到那里；这一步过了，才进下一步。</p>
       </div>
@@ -399,7 +487,7 @@
   <footer class="footer">
     <div>
       <p class="footer-brand">存储资产运营看板</p>
-      <p>静态快照 · 2026-12-17 · 由 Claude 统筹整理</p>
+      <p>静态快照 · 2026-12-18 · 由 Claude 统筹整理</p>
     </div>
     <div class="footer-meta">
       <p>状态源：tree.json（current 指向唯一关键节点）· 经营总表.xlsx · 增量客户与试点.md</p>
