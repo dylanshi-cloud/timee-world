@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>呼吸系统 · 动态 3D</title>
+<style>
+  :root{
+    --ink:#e8f1ff; --muted:#8fa6c4; --accent:#4fb3ff; --accent2:#7de0ff; --warm:#ff9a66;
+    --glass:rgba(12,20,33,.62); --line:rgba(110,170,255,.16);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden;background:#04070c;color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-user-select:none;user-select:none}
+
+  #bg{position:fixed;inset:0;background:
+     radial-gradient(1200px 820px at 50% 34%, #16283f 0%, rgba(10,19,32,0) 62%),
+     radial-gradient(900px 700px at 80% 80%, #1c1230 0%, rgba(6,9,16,0) 60%),
+     linear-gradient(180deg,#070c15 0%, #04070c 100%);}
+  #scene{position:fixed;inset:0}
+  #scene canvas{display:block}
+  #vign{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(120% 92% at 50% 45%, rgba(0,0,0,0) 52%, rgba(0,0,0,.6) 100%)}
+
+  /* ---------- 标题 ---------- */
+  header{position:fixed;left:30px;top:26px;pointer-events:none;z-index:5}
+  header .kicker{font-size:10.5px;letter-spacing:.42em;color:#6f93bd}
+  header h1{margin:8px 0 0;font-size:25px;font-weight:600;letter-spacing:.16em;
+    text-shadow:0 0 26px rgba(80,170,255,.25)}
+  header h1 em{font-style:normal;color:var(--accent2)}
+  header .sub{margin-top:8px;font-size:11.5px;color:var(--muted);letter-spacing:.12em}
+
+  /* ---------- 控制面板 ---------- */
+  #panel{position:fixed;right:22px;top:22px;width:250px;z-index:6;padding:16px 16px 14px;
+    border-radius:16px;background:var(--glass);border:1px solid var(--line);
+    backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);
+    box-shadow:0 22px 60px rgba(0,0,0,.4)}
+  .row{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;color:var(--muted);letter-spacing:.06em;margin-top:4px}
+  .row b{color:#dff0ff;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+  .row .unit{font-size:10.5px;color:#6f8bad}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:3px;
+    background:linear-gradient(90deg,#2c5f8f,#243a55);outline:none;margin:9px 0 12px;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#d8f3ff,#5cc6ff 60%,#2a8ad6);
+    box-shadow:0 0 12px rgba(90,190,255,.85);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border:none;border-radius:50%;
+    background:#5cc6ff;box-shadow:0 0 12px rgba(90,190,255,.85)}
+
+  .readout{display:flex;align-items:baseline;gap:7px;margin:4px 0 8px;font-size:11.5px;color:var(--muted);letter-spacing:.06em}  .readout b{font-size:21px;color:#eaf6ff;font-weight:600;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 18px rgba(90,190,255,.45)}
+  .readout .unit{font-size:10.5px;color:#6f8bad}
+
+  /* 频率挡位（点击直达） */
+  .gears{display:flex;gap:5px;margin:-5px 0 11px}
+  .gears button{flex:1;padding:5px 0;font-size:10.5px;letter-spacing:.04em;border-radius:7px;
+    color:#8fa6c0;background:rgba(20,32,50,.45);border-color:rgba(110,170,255,.16)}
+  .gears button.on{color:#eaf7ff;background:linear-gradient(180deg,rgba(64,150,230,.4),rgba(40,110,190,.24));
+    border-color:rgba(95,185,255,.55);box-shadow:inset 0 0 12px rgba(60,150,255,.25)}
+  .gears button.on[data-g="2"],.gears button.on[data-g="3"]{color:#ffe2cc;
+    background:linear-gradient(180deg,rgba(240,140,60,.34),rgba(190,100,40,.2));border-color:rgba(255,154,102,.55);
+    box-shadow:inset 0 0 12px rgba(255,130,60,.22)}
+  .gears button.on[data-g="4"]{color:#ffd6d6;
+    background:linear-gradient(180deg,rgba(240,90,90,.36),rgba(190,60,60,.22));border-color:rgba(255,120,120,.6);
+    box-shadow:inset 0 0 12px rgba(255,90,90,.25)}
+
+  .phase{display:flex;align-items:center;gap:9px;font-size:11px;color:var(--muted);margin-bottom:12px}
+  .phasebar{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+  .phasebar i{display:block;height:100%;width:0;border-radius:4px;
+    background:linear-gradient(90deg,#3fa9ff,#7de0ff);box-shadow:0 0 10px rgba(90,200,255,.6)}
+
+  /* ---------- 实时呼吸状态 ---------- */
+  .st{margin:-2px 0 12px}
+  .st-top{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);letter-spacing:.06em;margin-bottom:6px}
+  .st-top i{width:7px;height:7px;border-radius:50%;background:#5cc6ff;box-shadow:0 0 10px #4fb3ff;flex:none}
+  .st-top b{font-size:12px;font-weight:600;letter-spacing:.08em;color:#bfe4ff}
+  .st-top span{margin-left:auto;font-variant-numeric:tabular-nums}
+  .st-top.exhale i{background:#ff9a66;box-shadow:0 0 10px #ff7a3c}
+  .st-top.exhale b{color:#ffd0b0}
+  .st-top.paused i{background:#7488a0;box-shadow:none}
+  .st-top.paused b{color:#9fb0c4}
+  #stWave{display:block;width:100%;height:54px;border-radius:9px;
+    background:rgba(10,20,34,.55);border:1px solid rgba(110,170,255,.14)}
+  .st-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}
+  .st-grid>div{display:flex;flex-direction:column;gap:1px;font-size:10px;color:#7e95b2;letter-spacing:.04em;white-space:nowrap}
+  .st-grid .val{display:flex;align-items:baseline;gap:2px}
+  .st-grid b{font-size:12px;color:#dff0ff;font-weight:600;font-variant-numeric:tabular-nums}
+  .st-grid em{font-style:normal;font-size:9.5px;color:#6f8bad}
+  .st-real{margin-top:8px;padding:6px 9px;border-radius:9px;display:flex;flex-direction:column;gap:1px;
+    background:rgba(92,198,255,.07);border:1px solid rgba(110,170,255,.18);transition:background .25s,border-color .25s}
+  .st-real span{font-size:9.5px;color:#7e95b2;letter-spacing:.12em}
+  .st-real b{font-size:12.5px;color:#cfe9ff;font-weight:600;letter-spacing:.06em;transition:color .25s}
+  .st-real em{font-style:normal;font-size:10px;color:#8aa3bf}
+  .st-real.calm b{color:#b9d2e8}
+  .st-real.warn{background:rgba(255,154,102,.08);border-color:rgba(255,154,102,.32)}
+  .st-real.warn b{color:#ffd0b0}
+  .st-real.hyper{background:rgba(255,110,110,.09);border-color:rgba(255,110,110,.36)}
+  .st-real.hyper b{color:#ffc0c0}
+
+  .sep{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:12px 0}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  button{appearance:none;border:1px solid var(--line);background:rgba(20,32,50,.55);color:#c3d7ee;
+    font-size:12px;padding:8px 6px;border-radius:10px;cursor:pointer;font-family:inherit;
+    letter-spacing:.08em;transition:background .18s,color .18s,border-color .18s,box-shadow .18s}
+  button:hover{background:rgba(42,74,116,.6);color:#fff}
+  button.on{background:linear-gradient(180deg,rgba(64,150,230,.38),rgba(40,110,190,.22));
+    border-color:rgba(95,185,255,.5);color:#eaf7ff;box-shadow:inset 0 0 18px rgba(60,150,255,.22)}
+  .btns .wide{grid-column:1/3}
+  #sndHint{margin-top:8px;text-align:center;font-size:10px;color:#7fa8cc;letter-spacing:.06em}
+  #sndHint.hide{display:none}
+
+  /* ---------- 标注 ---------- */
+  #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+  .lbl{position:absolute;left:0;top:0;will-change:transform}
+  .lbl i{position:absolute;width:5px;height:5px;margin:0;border-radius:50%;background:#8ecbff;
+    box-shadow:0 0 9px #4fb3ff;transform:translate(-50%,-50%)}
+  .lbl span{position:absolute;left:var(--dx,0px);top:var(--dy,0px);transform:translate(-50%,-50%);
+    white-space:nowrap;font-size:11.5px;color:#cfe6ff;letter-spacing:.08em;
+    background:rgba(9,17,29,.66);border:1px solid rgba(110,170,255,.24);
+    padding:2.5px 9px;border-radius:20px;pointer-events:auto;cursor:pointer;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:border-color .18s,color .18s}
+  .lbl span:hover{border-color:rgba(120,200,255,.65);color:#fff}
+
+  /* ---------- 图例 / 提示 ---------- */
+  #legend{position:fixed;left:30px;bottom:24px;display:flex;gap:18px;font-size:11.5px;
+    color:var(--muted);letter-spacing:.08em;z-index:5;pointer-events:none}
+  #legend .k{display:flex;align-items:center;gap:7px}
+  #legend .d{width:7px;height:7px;border-radius:50%}
+  #legend .d.in{background:#6fd0ff;box-shadow:0 0 10px #4fb3ff}
+  #legend .d.out{background:#ff9a66;box-shadow:0 0 10px #ff7a3c}
+  #hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);font-size:11.5px;
+    color:rgba(140,170,205,.72);letter-spacing:.12em;pointer-events:none;z-index:5;transition:opacity .9s}
+  #hint.hide{opacity:0}
+
+  /* ---------- 信息卡 ---------- */
+  #info{position:fixed;left:0;top:0;width:330px;max-width:calc(100vw - 44px);z-index:7;
+    padding:17px 18px 16px;border-radius:16px;background:rgba(10,18,30,.8);
+    border:1px solid rgba(110,170,255,.24);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    box-shadow:0 26px 70px rgba(0,0,0,.5);
+    opacity:0;transform:translateY(16px) scale(.98);pointer-events:none;
+    transition:opacity .32s cubic-bezier(.2,.8,.2,1),transform .32s cubic-bezier(.2,.8,.2,1)}
+  #info.show{opacity:1;transform:none;pointer-events:auto}
+  #info .tag{display:inline-block;font-size:10px;letter-spacing:.18em;color:#7fc6ff;
+    border:1px solid rgba(80,170,255,.32);padding:2px 9px;border-radius:20px}
+  #info h2{margin:9px 0 0;font-size:18px;font-weight:600;letter-spacing:.1em}
+  #info .sub{font-size:11.5px;color:var(--muted);margin-top:4px;letter-spacing:.06em}
+  #info p{font-size:12.5px;line-height:1.9;color:#b9cde3;margin:11px 0 0;-webkit-user-select:text;user-select:text}
+  #info ul{list-style:none;padding:0;margin:13px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #info li{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:7px 10px}
+  #info li span{display:block;font-size:9.5px;color:#7e95b2;letter-spacing:.1em;margin-bottom:2px}
+  #info li b{font-size:12.5px;color:#dcecff;font-weight:500}
+  #info .close{position:absolute;right:10px;top:8px;background:none;border:none;color:#7e95b2;
+    font-size:20px;line-height:1;cursor:pointer;padding:4px 9px;border-radius:8px;z-index:2}
+  #info .close:hover{color:#fff;background:rgba(255,255,255,.07)}
+
+  @media (max-width:820px){
+    header{left:16px;top:14px}
+    header h1{font-size:18px;letter-spacing:.1em}
+    header .sub{display:none}
+    #panel{right:10px;top:10px;width:194px;padding:12px;transform-origin:top right}
+    #panel .btns button{font-size:11px;padding:7px 4px}
+    #info{right:10px;left:10px;width:auto;top:auto;bottom:10px;padding:14px}
+    #info ul{grid-template-columns:1fr 1fr 1fr}
+    #legend{left:16px;bottom:16px;font-size:10.5px}
+    #hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="scene"></div>
+<div id="vign"></div>
+
+<header>
+  <div class="kicker">HUMAN RESPIRATORY SYSTEM</div>
+  <h1>呼吸<em>系统</em></h1>
+  <div class="sub">鼻腔 → 咽 → 喉 → 气管 → 支气管 → 肺泡 · 实时呼吸模拟</div>
+</header>
+
+<aside id="panel">
+  <div class="row"><span>呼吸频率</span><span><b id="vBpm">12</b><span class="unit"> 次/分</span></span></div>
+  <!-- 上限 150 次/分 = 人类短时极限自主通气（MVV 实测约 143 次/分；静息 12–20，>30 属临床过度通气） -->
+  <input id="bpm" type="range" min="6" max="150" step="1" value="12">
+  <div class="gears" id="gears">
+    <button data-g="0" title="6–11 次/分 · 睡眠/深度放松">徐缓</button>
+    <button data-g="1" title="12–20 次/分 · 安静状态" class="on">正常</button>
+    <button data-g="2" title="21–30 次/分 · 运动后/发热/焦虑">加快</button>
+    <button data-g="3" title="31–60 次/分 · 临床过度通气">过度</button>
+    <button data-g="4" title="61–150 次/分 · 极限自主通气 MVV">极限</button>
+  </div>
+  <div class="row"><span>呼吸深度</span><b id="vDepth">100%</b></div>
+  <input id="depth" type="range" min="40" max="150" step="5" value="100">
+  <div class="readout"><span>潮气量</span><b id="vVol">0</b><span class="unit">mL</span></div>
+  <div class="phase"><span id="phaseText">吸气</span><div class="phasebar"><i id="phaseFill"></i></div></div>
+  <div class="st">
+    <div class="st-top" id="stTop"><i></i><b id="stText">吸气中</b><span id="stFlow">↑ 0.00 L/s</span></div>
+    <canvas id="stWave" width="440" height="108"></canvas>
+    <div class="st-grid">
+      <div><span>肺扩张</span><span class="val"><b id="stFill">0</b><em>%</em></span></div>
+      <div><span>膈肌下移</span><span class="val"><b id="stDia">0</b><em>mm</em></span></div>
+      <div><span>分钟通气</span><span class="val"><b id="stMv">6.0</b><em>L/min</em></span></div>
+      <div><span>呼吸周期</span><span class="val"><b id="stT">5.0</b><em>s</em></span></div>
+    </div>
+    <div class="st-real" id="stReal"><span>现实状态</span><b id="stRealName">正常静息</b><em id="stRealNote">安静状态 12–20 次/分</em></div>
+  </div>
+  <div class="sep"></div>
+  <div class="btns">
+    <button id="btnPlay" class="on">暂停</button>
+    <button id="btnReset">重置视角</button>
+    <button id="btnRotate">自动旋转</button>
+    <button id="btnBones" class="on">骨骼</button>
+    <button id="btnBody" class="on">人体</button>
+    <button id="btnLabels" class="on">标注</button>
+    <button id="btnSound" class="on wide">音效</button>
+  </div>
+  <div id="sndHint">🔊 点击页面任意处开启声音</div>
+</aside>
+
+<div id="labels"></div>
+
+<div id="legend">
+  <div class="k"><i class="d in"></i>吸入气流</div>
+  <div class="k"><i class="d out"></i>呼出气流</div>
+</div>
+<div id="hint">拖动旋转 · 滚轮缩放 · 点击器官查看说明</div>
+
+<div id="info">
+  <button class="close" id="infoClose">×</button>
+  <div class="tag" id="infoTag"></div>
+  <h2 id="infoTitle"></h2>
+  <div class="sub" id="infoSub"></div>
+  <p id="infoDesc"></p>
+  <ul id="infoStats"></ul>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="assets/body_male_b64.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   工具
+============================================================ */
+const TAU = Math.PI * 2;
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R = mulberry32(20261125);
+const rr = (a,b)=>a+(b-a)*R();
+
+function makeGlowTexture(){
+  const s=128, cv=document.createElement('canvas'); cv.width=cv.height=s;
+  const c=cv.getContext('2d');
+  const g=c.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);
+  g.addColorStop(0,'rgba(255,255,255,1)');
+  g.addColorStop(.3,'rgba(255,255,255,.55)');
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=g; c.fillRect(0,0,s,s);
+  const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; return t;
+}
+const glowTex = makeGlowTexture();
+
+/* ============================================================
+   渲染器 / 场景 / 相机
+============================================================ */
+const host = document.getElementById('scene');
+let renderer;
+try{
+  renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'});
+}catch(e){
+  document.body.insertAdjacentHTML('beforeend',
+    '<div style="position:fixed;inset:0;display:grid;place-items:center;color:#9fb8d6;font-size:14px">当前浏览器不支持 WebGL</div>');
+  return;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x070b13, 6.5, 14);
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth/window.innerHeight, 0.1, 60);
+const CAM_HOME = new THREE.Vector3(2.45, 1.00, 4.90);
+const TARGET_HOME = new THREE.Vector3(0, 0.35, 0);
+camera.position.copy(CAM_HOME);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.copy(TARGET_HOME);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.minDistance = 1.7;
+controls.maxDistance = 12;
+
+/* 竖屏时把相机后拉，保证整副器官连标注都在画面内 */
+function fitFactor(){
+  const a = window.innerWidth / window.innerHeight;
+  return Math.max(1, Math.min(1.75, 0.98 / a));
+}
+let fitK = fitFactor();
+function applyHomeView(){
+  fitK = fitFactor();
+  camera.position.copy(CAM_HOME).sub(TARGET_HOME).multiplyScalar(fitK).add(TARGET_HOME);
+  controls.target.copy(TARGET_HOME);
+  controls.update();
+}
+applyHomeView();
+controls.maxPolarAngle = Math.PI * 0.93;
+controls.rotateSpeed = 0.85;
+controls.autoRotateSpeed = 0.7;
+controls.update();
+
+/* ---------- 光照 ---------- */
+scene.add(new THREE.HemisphereLight(0xa8c6f0, 0x140a10, 0.2));
+const keyLight = new THREE.DirectionalLight(0xfff0e2, 0.68);
+keyLight.position.set(3.5, 5.5, 4.5); scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x5aa9ff, 0.45);
+rimLight.position.set(-4.5, 1.5, -3.5); scene.add(rimLight);
+const rimLight2 = new THREE.DirectionalLight(0xff8fa8, 0.22);
+rimLight2.position.set(4, -2, -4); scene.add(rimLight2);
+const glowLight = new THREE.PointLight(0xff96a8, 0.25, 7, 2);
+glowLight.position.set(0, 0.1, 2.4); scene.add(glowLight);
+
+/* ---------- 环境贴图（简易渐变，让清漆/高光有内容可反射） ---------- */
+(function buildEnv(){
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0,0,0,128);
+  g.addColorStop(0,'#2b4d7d'); g.addColorStop(.45,'#0e1828'); g.addColorStop(1,'#05070c');
+  c.fillStyle = g; c.fillRect(0,0,256,128);
+  const rg = c.createRadialGradient(78,28,2,78,28,66);
+  rg.addColorStop(0,'rgba(255,236,220,.95)'); rg.addColorStop(1,'rgba(255,236,220,0)');
+  c.fillStyle = rg; c.fillRect(0,0,256,128);
+  const rg2 = c.createRadialGradient(196,52,2,196,52,70);
+  rg2.addColorStop(0,'rgba(110,190,255,.55)'); rg2.addColorStop(1,'rgba(110,190,255,0)');
+  c.fillStyle = rg2; c.fillRect(0,0,256,128);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.encoding = THREE.sRGBEncoding;
+  scene.environment = tex;
+})();
+
+/* ---------- 背景光晕 ---------- */
+(function(){
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color: 0x1d4f8a, transparent: true, opacity: 0.55,
+    blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false
+  }));
+  s.position.set(0.4, 0.3, -3.2);
+  s.scale.set(9.5, 9.5, 1);
+  scene.add(s);
+})();
+
+const root = new THREE.Group();
+scene.add(root);
+
+/* ============================================================
+   材质工厂（每个部位独立材质，便于单独高亮）
+============================================================ */
+const mkMucosa = ()=> new THREE.MeshStandardMaterial({
+  color: 0x8f4f45, roughness: 0.75, metalness: 0,
+  emissive: 0x260c09, emissiveIntensity: 0.25, envMapIntensity: 0.3
+});
+const mkCartilage = ()=> new THREE.MeshStandardMaterial({
+  color: 0xb9a488, roughness: 0.7, metalness: 0,
+  emissive: 0x120d08, emissiveIntensity: 0.2, envMapIntensity: 0.3
+});
+// 肺呼吸形变（顶点着色器注入）：下部扩张多于上部（hgt 0=底 1=尖），y 向整体拉伸由动画层叠加
+const LUNG_DEFORM_GLSL = `#include <begin_vertex>
+      {
+        float hgt = clamp(transformed.y / 1.6 + 0.5, 0.0, 1.0);
+        transformed.x *= 1.0 + uInh * mix(0.060, 0.010, hgt);
+        transformed.z *= 1.0 + uInh * mix(0.050, 0.010, hgt);
+        transformed.y *= 1.0 + uInh * 0.050;
+      }`;
+function lungMaterial(){
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xd9465f, roughness: 0.6, metalness: 0,
+    transparent: true, opacity: 0.64, depthWrite: false, side: THREE.FrontSide,
+    emissive: 0x5c0e20, emissiveIntensity: 0.5, envMapIntensity: 0.4
+  });
+  const uInh = { value: 0 };
+  mat.userData.uInh = uInh;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uInh = uInh;
+    shader.vertexShader = 'uniform float uInh;\n' + shader.vertexShader.replace('#include <begin_vertex>', LUNG_DEFORM_GLSL);
+  };
+  return mat;
+}
+// 叶间裂缝线材质：用同一套形变 uniform，保证与肺表面同步呼吸
+function fissureMaterial(uInh){
+  const mat = new THREE.MeshBasicMaterial({ color: 0x7d2440, transparent: true, opacity: 0.55, depthWrite: false });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uInh = uInh;
+    shader.vertexShader = 'uniform float uInh;\n' + shader.vertexShader.replace('#include <begin_vertex>', LUNG_DEFORM_GLSL);
+  };
+  return mat;
+}
+
+/* ============================================================
+   1. 上呼吸道：鼻腔 / 咽 / 喉 / 气管
+============================================================ */
+const pickables = [];
+const PARTS = {};
+function registerPart(key, meshes, data){
+  meshes = meshes.filter(Boolean);
+  PARTS[key] = Object.assign({ meshes }, data || {});
+  meshes.forEach(m => { m.userData.partKey = key; pickables.push(m); });
+}
+
+function tubeMesh(points, radius, mat, radialSeg){
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0],p[1],p[2])));
+  const geo = new THREE.TubeGeometry(curve, Math.max(16, points.length * 10), radius, radialSeg || 10, false);
+  return new THREE.Mesh(geo, mat);
+}
+
+/* ---------- 鼻腔 ---------- */
+const nasalGroup = new THREE.Group(); root.add(nasalGroup);
+{
+  const mat = mkMucosa();
+  const matSeptum = mkMucosa();
+  const passages = [];
+  for (const sx of [1,-1]){
+    passages.push(tubeMesh([
+      [sx*0.048, 1.498, 0.700],
+      [sx*0.056, 1.580, 0.580],
+      [sx*0.038, 1.580, 0.470],
+      [sx*0.016, 1.520, 0.400]
+    ], 0.044, mat, 12));
+  }
+  // 鼻中隔
+  const septum = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.135, 0.135), matSeptum);
+  septum.position.set(0, 1.555, 0.545);
+  septum.rotation.x = -0.28;
+  // 鼻孔环
+  const nostrilMat = new THREE.MeshStandardMaterial({
+    color: 0x5d2b27, roughness: 0.85, emissive: 0x120403, emissiveIntensity: 0.4, envMapIntensity: 0.2
+  });
+  const nostrilGeo = new THREE.SphereGeometry(0.032, 16, 12);
+  const nostrils = [1,-1].map(sx => {
+    const m = new THREE.Mesh(nostrilGeo, nostrilMat);
+    m.position.set(sx*0.050, 1.492, 0.705);
+    m.scale.set(1.0, 0.85, 0.5);
+    return m;
+  });
+
+  [ ...passages, septum, ...nostrils ].forEach(m => nasalGroup.add(m));
+  registerPart('nasal', [...passages, septum, ...nostrils], {
+    tag: '上呼吸道', title: '鼻腔', sub: '过滤 · 加温 · 加湿',
+    desc: '空气进入人体的第一站。鼻腔内壁覆盖着血供丰富的黏膜，能把冷空气加温到接近体温，并用黏液与鼻毛拦截灰尘、微生物。鼻甲让气流形成涡流，延长空气与黏膜的接触时间。',
+    stats: [['黏膜面积','约 150 cm²'],['加温','至 32–34 ℃'],['过滤','> 10 μm 颗粒']]
+  });
+}
+
+/* ---------- 咽 ---------- */
+const pharynxGroup = new THREE.Group(); root.add(pharynxGroup);
+{
+  const mat = mkMucosa();
+  const pharynx = tubeMesh([
+    [0, 1.530, 0.404],
+    [0, 1.440, 0.396],
+    [0, 1.400, 0.390],
+    [0, 1.290, 0.365],
+    [0, 1.180, 0.340]
+  ], 0.062, mat, 12);
+  const mouth = tubeMesh([
+    [0, 1.430, 0.680],
+    [0, 1.425, 0.570],
+    [0, 1.410, 0.400]
+  ], 0.048, mat, 10);
+  // 鼻咽汇合：两条鼻腔管道 + 咽在此合流，封住管口
+  const nasoJoin = new THREE.Mesh(new THREE.SphereGeometry(0.070, 20, 16), mat);
+  nasoJoin.position.set(0, 1.512, 0.405);
+  nasoJoin.scale.set(1.06, 0.92, 1.0);
+  pharynxGroup.add(pharynx, mouth, nasoJoin);
+  registerPart('pharynx', [pharynx, mouth, nasoJoin], {
+    tag: '上呼吸道', title: '咽', sub: '呼吸与吞咽的共用通道',
+    desc: '长约 12 cm 的肌性管道，分为鼻咽、口咽和喉咽。空气与食物都要经过这里：吞咽时软腭上提封住鼻咽、会厌下压盖住喉口，把食物导向食管。',
+    stats: [['长度','约 12 cm'],['分会','鼻咽 / 口咽 / 喉咽']]
+  });
+}
+
+/* ---------- 喉 ---------- */
+const larynxGroup = new THREE.Group(); root.add(larynxGroup);
+const vocalFolds = [];
+{
+  const mat = mkMucosa();
+  const matCart = mkCartilage();
+  matCart.transparent = true; matCart.opacity = 0.3; matCart.depthWrite = false;
+  const lTube = tubeMesh([
+    [0, 1.190, 0.330],
+    [0, 1.100, 0.285],
+    [0, 1.010, 0.235]
+  ], 0.050, mat, 12);
+  const thyroid = new THREE.Mesh(new THREE.SphereGeometry(0.072, 28, 22), matCart);
+  thyroid.scale.set(1.05, 1.25, 0.90);
+  thyroid.position.set(0, 1.080, 0.275);
+
+  const foldMat = new THREE.MeshStandardMaterial({
+    color: 0xe8b3a6, roughness: 0.45, emissive: 0x350d10, emissiveIntensity: 0.5, envMapIntensity: 0.25
+  });
+  const foldGeo = new THREE.BoxGeometry(0.014, 0.05, 0.032);
+  for (const sx of [1,-1]){
+    const f = new THREE.Mesh(foldGeo, foldMat);
+    f.position.set(sx*0.020, 1.092, 0.305);
+    f.rotation.z = sx * 0.32;
+    vocalFolds.push(f);
+    larynxGroup.add(f);
+  }
+  // 咽—喉汇合环（封住咽下端与喉上端之间的台阶）
+  const lxJoin = new THREE.Mesh(new THREE.SphereGeometry(0.063, 20, 16), mat);
+  lxJoin.position.set(0, 1.186, 0.336);
+  larynxGroup.add(lTube, thyroid, lxJoin);
+  registerPart('larynx', [lTube, thyroid, lxJoin, ...vocalFolds], {
+    tag: '上呼吸道', title: '喉 · 声带', sub: '发声器官 / 气道守门人',
+    desc: '由甲状软骨、环状软骨构成，喉结就是甲状软骨。声带位于喉腔中部，呼出的气流使声带振动而发声；吞咽时会厌关闭，防止食物落入气管。',
+    stats: [['声带长度','17–25 mm'],['振动频率','100–1000 Hz'],['功能','发声 / 保护气道']]
+  });
+}
+
+/* ---------- 气管 ---------- */
+const tracheaGroup = new THREE.Group(); root.add(tracheaGroup);
+{
+  const mat = mkMucosa();
+  const matCart = mkCartilage();
+  const tracheaCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 1.010, 0.230),
+    new THREE.Vector3(0, 0.850, 0.175),
+    new THREE.Vector3(0, 0.620, 0.150),
+    new THREE.Vector3(0, 0.420, 0.095)
+  ]);
+  const tracheaTube = new THREE.Mesh(new THREE.TubeGeometry(tracheaCurve, 44, 0.062, 14, false), mat);
+  tracheaGroup.add(tracheaTube);
+  // 喉—气管汇合环（封住气管上端管口）
+  const trTop = new THREE.Mesh(new THREE.SphereGeometry(0.064, 20, 16), mat);
+  trTop.position.set(0, 1.010, 0.233);
+  tracheaGroup.add(trTop);
+
+  const ringGeo = new THREE.TorusGeometry(0.075, 0.0125, 8, 24);
+  const zAxis = new THREE.Vector3(0,0,1);
+  const rings = [];
+  const N = 11;
+  for (let i=0;i<N;i++){
+    const u = 0.03 + (i/(N-1)) * 0.92;
+    const p = tracheaCurve.getPoint(u);
+    const tg = tracheaCurve.getTangent(u).normalize();
+    const ring = new THREE.Mesh(ringGeo, matCart);
+    ring.position.copy(p);
+    ring.quaternion.setFromUnitVectors(zAxis, tg);
+    rings.push(ring);
+    tracheaGroup.add(ring);
+  }
+  registerPart('trachea', [tracheaTube, trTop, ...rings], {
+    tag: '下呼吸道', title: '气管', sub: 'C 形软骨环撑起的主气道',
+    desc: '长约 10–12 cm、直径约 2 cm，由 16–20 个 C 形软骨环支撑，后壁为膜性，保证呼气时气道不塌陷。黏膜上的纤毛持续向上摆动，把黏液和颗粒送回咽部咳出——这就是「黏液纤毛清除系统」。',
+    stats: [['长度','10–12 cm'],['软骨环','16–20 个'],['纤毛速度','约 1 mm/min'],['分叉位置','第 4–5 胸椎']]
+  });
+}
+
+/* ============================================================
+   2. 支气管树 + 肺泡
+============================================================ */
+const treeGroup = new THREE.Group(); root.add(treeGroup);
+const matBronchus = new THREE.MeshStandardMaterial({
+  color: 0xa85f52, roughness: 0.55, metalness: 0,
+  emissive: 0x2a0b08, emissiveIntensity: 0.28, envMapIntensity: 0.3
+});
+const alveoliPos = [];
+const treeMeshes = [];
+
+function growBranch(start, dir, len, rad, depth, side){
+  const end = start.clone().addScaledVector(dir, len);
+
+  // 限制在肺体积内（椭球）
+  const cx = side * 0.43, cy = 0.02;
+  {
+    const rx = 0.315, ry = 0.70, rz = 0.36;
+    const dx = (end.x-cx)/rx, dy = (end.y-cy)/ry, dz = end.z/rz;
+    const q = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    if (q > 0.78){
+      const s = 0.78 / q;
+      end.set(cx + (end.x-cx)*s, cy + (end.y-cy)*s, end.z*s);
+    }
+  }
+
+  const seg = end.clone().sub(start);
+  const segLen = seg.length();
+  if (segLen < 1e-4) return;
+  const baseDir = seg.clone().normalize();
+
+  const mid = start.clone().lerp(end, 0.5);
+  const perp = new THREE.Vector3().crossVectors(baseDir, new THREE.Vector3(0,1,0));
+  if (perp.lengthSq() < 1e-6) perp.set(1,0,0);
+  mid.addScaledVector(perp.normalize(), rr(-0.32, 0.32) * len);
+
+  const curve = new THREE.QuadraticBezierCurve3(start.clone(), mid, end.clone());
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 6, rad, 5, false), matBronchus);
+  treeGroup.add(tube);
+  treeMeshes.push(tube);
+
+  if (depth <= 0){
+    const n = 4 + Math.floor(R()*2);
+    for (let k=0;k<n;k++){
+      alveoliPos.push({
+        p: end.clone().add(new THREE.Vector3(rr(-0.05,0.05), rr(-0.05,0.05), rr(-0.05,0.05))),
+        s: rr(0.009, 0.017)
+      });
+    }
+    return;
+  }
+
+  const newLen = len * 0.74;
+  const newRad = Math.max(0.0065, rad * 0.66);
+  const axis = new THREE.Vector3(rr(-1,1), rr(-1,1), rr(-1,1)).normalize();
+  const spread = rr(0.34, 0.58);
+  for (const sgn of [-1, 1]){
+    const nd = baseDir.clone().applyAxisAngle(axis, sgn * spread);
+    nd.y -= 0.15 + rr(0, 0.12);
+    nd.x += side * 0.05;
+    nd.normalize();
+    growBranch(end.clone(), nd, newLen, newRad, depth-1, side);
+  }
+
+  if (depth >= 3){
+    const joint = new THREE.Mesh(new THREE.SphereGeometry(rad*1.05, 8, 6), matBronchus);
+    joint.position.copy(end);
+    treeGroup.add(joint);
+    treeMeshes.push(joint);
+  }
+}
+
+// 左右主支气管
+const bronchi = [];
+{
+  bronchi.push(tubeMesh([[0,0.425,0.095],[-0.065,0.365,0.085],[-0.155,0.305,0.065]], 0.048, matBronchus, 12));
+  bronchi.push(tubeMesh([[0,0.425,0.095],[ 0.065,0.365,0.085],[ 0.155,0.305,0.065]], 0.048, matBronchus, 12));
+  // 气管隆嵴（气管下端与左右主支气管分叉汇合处，封住管口）
+  const carina = new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 16), matBronchus);
+  carina.position.set(0, 0.425, 0.095);
+  bronchi.push(carina);
+  bronchi.forEach(m => treeGroup.add(m));
+}
+// 右肺（subject right = -x）：更短更粗更陡
+growBranch(new THREE.Vector3(-0.155, 0.305, 0.065), new THREE.Vector3(-0.70,-0.55,0.02).normalize(), 0.24, 0.042, 6, -1);
+// 左肺（+x）：更细更平
+growBranch(new THREE.Vector3( 0.155, 0.305, 0.065), new THREE.Vector3( 0.78,-0.46,0.02).normalize(), 0.24, 0.040, 6, 1);
+
+/* ---------- 肺泡（InstancedMesh） ---------- */
+const matAlveoli = new THREE.MeshStandardMaterial({
+  color: 0xf05a78, roughness: 0.55, metalness: 0,
+  emissive: 0x5a0c1a, emissiveIntensity: 0.4, envMapIntensity: 0.3
+});
+const alveoliMesh = new THREE.InstancedMesh(
+  new THREE.SphereGeometry(1, 10, 8), matAlveoli, alveoliPos.length
+);
+{
+  const dummy = new THREE.Object3D();
+  alveoliPos.forEach((a,i)=>{
+    dummy.position.copy(a.p);
+    dummy.scale.setScalar(a.s);
+    dummy.rotation.set(R()*TAU, R()*TAU, R()*TAU);
+    dummy.updateMatrix();
+    alveoliMesh.setMatrixAt(i, dummy.matrix);
+  });
+  alveoliMesh.instanceMatrix.needsUpdate = true;
+}
+treeGroup.add(alveoliMesh);
+
+registerPart('bronchi', [...bronchi, ...treeMeshes], {
+  tag: '下呼吸道', title: '支气管树', sub: '23 级分支，送入 3 亿个肺泡',
+  desc: '气管分叉后进入左右主支气管，随后反复二分，约 23 级。越往末梢，软骨逐渐消失、平滑肌增多。直径小于 1 mm 的小气道对刺激极敏感——哮喘发作时正是这里痉挛、黏膜水肿，让气流进出变得困难。',
+  stats: [['分叉级数','约 23 级'],['右主支气管','更短更陡（25°）'],['左主支气管','更细更平（45°）'],['小气道','< 1 mm']]
+});
+registerPart('alveoli', [alveoliMesh], {
+  tag: '气体交换', title: '肺泡', sub: 'O₂ 进入血液 · CO₂ 排出体外',
+  desc: '成人大约有 3 亿个肺泡，总表面积约 70 m²，接近半个网球场。肺泡壁只有一层扁平上皮细胞，与毛细血管内皮共同构成仅 0.2–0.6 μm 厚的「呼吸膜」，氧气和二氧化碳在此以扩散方式交换。',
+  stats: [['数量','约 3 亿个'],['总面积','约 70 m²'],['呼吸膜厚','0.2–0.6 μm'],['交换方向','O₂ ↓ / CO₂ ↑']]
+});
+
+/* ============================================================
+   3. 双肺
+============================================================ */
+/* 参数化肺形：底宽、尖窄、内侧压平的超椭圆截面 */
+/* ---------- 膈肌穹隆曲面（肺底与膈肌共用同一函数，保证贴合不错位） ---------- */
+/* 周缘附着肋弓（前高后低，后肋膈角最深）；双穹隆峰对齐两肺底中心（|x|≈0.43），右（-x）高左低，中央腱凹陷 */
+const DIA_RX = 0.80, DIA_RZ = 0.585, DIA_H = 0.30, DIA_RIM_Y = -0.64;
+const diaRimVar = th => 0.045 * Math.sin(th) + 0.03 * Math.min(0, Math.sin(th));
+function diaBaseAt(X, Z){
+  const rho = Math.hypot(X / DIA_RX, Z / DIA_RZ);
+  const th = Math.atan2(Z / DIA_RZ, X / DIA_RX);
+  if (rho >= 1) return DIA_RIM_Y + diaRimVar(th);
+  const p = Math.exp(-Math.pow((rho - 0.53) / 0.72, 2)) * Math.pow(Math.max(0, 1 - Math.pow(rho, 4)), 0.5);
+  return DIA_RIM_Y + diaRimVar(th) * rho * rho + DIA_H * p * (1 - 0.08 * (X / DIA_RX));
+}
+
+function lungGeometry(side){
+  const NU = 64, NV = 56;
+  const positions = [];
+  const indices = [];
+  const rx = 0.395 * (side < 0 ? 1.03 : 1.0);    // 右肺略宽
+  const ry = 0.80  * (side < 0 ? 0.955 : 1.0);   // 右肺略短
+  const rz = 0.42;
+  const X0 = 0.43 * side;                        // 肺网格在世界中的 x 偏移（与 lungL/lungR 的 position 一致）
+  const Y0 = side < 0 ? 0.056 : 0.02;            // 右肺底较高，position.y 抬高 0.036
+  const DIA_CLEAR = 0.015;                       // 肺底与膈面净距
+  const BOT_T = 0.08;                            // 底部 8% 高度内下缘向上收贴膈面
+  const sst = (v,a,b)=>{ const t = clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); };
+  const grid = [];
+
+  // 正面轮廓半宽：0=底 → 1=尖
+  const widthAt = t => Math.pow(Math.max(0, 1 - Math.pow(t, 3.2)), 0.5) *
+                       (0.84 + 0.18 * Math.sin(Math.PI * clamp(t * 1.08, 0, 1)));
+
+  for (let iv=0; iv<=NV; iv++){
+    const t = iv / NV;
+    const R = widthAt(t);
+    const row = [];
+    for (let iu=0; iu<=NU; iu++){
+      const a = (iu / NU) * TAU;
+      const ex = Math.cos(a), ez = Math.sin(a);
+      // 超椭圆截面（前后略扁、轮廓更「器官」）
+      const sx = Math.sign(ex) * Math.pow(Math.abs(ex), 0.78);
+      const sz = Math.sign(ez) * Math.pow(Math.abs(ez), 0.78);
+      let x = sx * R;
+      const z = sz * R;
+      // 内侧（朝纵隔）压平
+      const medial = Math.max(0, -x * side);
+      x *= 1 - 0.45 * Math.pow(medial, 1.35);
+      // 肺底：下缘一圈抬到膈肌穹隆表面（共用 diaBaseAt），底部 8% 高度内向上收贴
+      let y = -1 + 2 * t;
+      let px = x * rx, py = y * ry, pz = z * rz;
+      if (t < BOT_T){
+        const kk = 1 - t / BOT_T;
+        py += (diaBaseAt(X0 + px, pz) + DIA_CLEAR - Y0 + ry) * kk * kk;
+      }
+
+      // 叶间裂（表面浅沟）：斜裂贯通双肺；水平裂仅右肺前部
+      const yOb = -0.063 - 1.107 * pz;
+      const dOb = (py - yOb) / 1.492;
+      const wOb = Math.exp(-(dOb*dOb) / (0.045*0.045));
+      let wHz = 0;
+      if (side < 0 && pz > -0.14){
+        const dHz = (py - (0.055 + 0.12*pz)) / 1.007;
+        wHz = Math.exp(-(dHz*dHz) / (0.040*0.040)) * sst(pz, -0.14, 0.04);
+      }
+      const gr = 0.078 * wOb + 0.060 * wHz;
+      px *= 1 - gr; pz *= 1 - gr;
+
+      // 左肺心切迹：为心脏让位的内前侧凹陷
+      if (side > 0){
+        const ux = (px + 0.30) / 0.25, uy = (py + 0.02) / 0.42, uz = (pz - 0.20) / 0.27;
+        const q2 = ux*ux + uy*uy + uz*uz;
+        if (q2 < 1){
+          const f = 1 + 0.50 * (1 - q2) * (1 - q2);
+          px = -0.30 + (px + 0.30) * f;
+          py = -0.02 + (py + 0.02) * f;
+          pz =  0.20 + (pz - 0.20) * f;
+        }
+      }
+      positions.push(px, py, pz);
+      row.push([px, py, pz]);
+    }
+    grid.push(row);
+  }
+  for (let iv=0; iv<NV; iv++){
+    for (let iu=0; iu<NU; iu++){
+      const a = iv*(NU+1)+iu, b = a+1, c = a+NU+1, d = c+1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  // 底部封口：内凹杯面紧贴膈肌穹隆（不再用平面；与肺下缘一圈无缝衔接，法向朝下）
+  const NS = 14;
+  const row0 = 0;                                   // 侧壁 t=0 行 = 肺下缘
+  const cupRings = [];
+  for (let j = 1; j < NS; j++){
+    const s = j / NS;
+    cupRings.push(positions.length / 3);
+    for (let iu=0; iu<=NU; iu++){
+      const a = (iu / NU) * TAU;
+      const ex = Math.cos(a), ez = Math.sin(a);
+      const sx = Math.sign(ex) * Math.pow(Math.abs(ex), 0.78);
+      const sz = Math.sign(ez) * Math.pow(Math.abs(ez), 0.78);
+      let x = sx * 0.84;              // widthAt(0) = 0.84
+      const z = sz * 0.84;
+      const medial = Math.max(0, -x * side);
+      x *= 1 - 0.45 * Math.pow(medial, 1.35);
+      const px = x * rx * s, pz = z * rz * s;
+      positions.push(px, diaBaseAt(X0 + px, pz) + DIA_CLEAR - Y0, pz);
+    }
+  }
+  const center = positions.length / 3;
+  positions.push(0, diaBaseAt(X0, 0) + DIA_CLEAR - Y0, 0);
+  const ringIdx = r => (r === NS ? row0 : cupRings[r - 1]);
+  for (let iu=0; iu<NU; iu++) indices.push(center, ringIdx(1) + iu, ringIdx(1) + iu + 1);
+  for (let r = 1; r < NS; r++){
+    const inR = ringIdx(r), outR = ringIdx(r + 1);
+    for (let iu=0; iu<NU; iu++){
+      const a = inR + iu, b = a + 1, c = outR + iu, d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+
+  // 叶间裂沟底曲线（每列沿子午线找跨越点）：斜裂 = 闭环；水平裂仅右肺前部
+  const obliquePts = [], horizPts = [];
+  const fOb = v => v[1] - (-0.063 - 1.107 * v[2]);
+  const fHz = v => v[1] - (0.055 + 0.12 * v[2]);
+  for (let iu=0; iu<NU; iu++){
+    let prev = grid[0][iu], fp = fOb(prev);
+    for (let iv=1; iv<NV; iv++){
+      const cur = grid[iv][iu], fc = fOb(cur);
+      if (fp <= 0 && fc > 0){
+        const s = -fp / (fc - fp);
+        obliquePts.push(new THREE.Vector3().fromArray(prev).lerp(new THREE.Vector3().fromArray(cur), s));
+      }
+      prev = cur; fp = fc;
+    }
+    if (side < 0){
+      prev = grid[0][iu]; fp = fHz(prev);
+      for (let iv=1; iv<NV; iv++){
+        const cur = grid[iv][iu], fc = fHz(cur);
+        if (fp <= 0 && fc > 0){
+          const s = -fp / (fc - fp);
+          const P = new THREE.Vector3().fromArray(prev).lerp(new THREE.Vector3().fromArray(cur), s);
+          if (P.z > -0.10) horizPts.push(P);
+        }
+        prev = cur; fp = fc;
+      }
+    }
+  }
+  g.userData.fissures = { oblique: obliquePts, horizontal: horizPts };
+  return g;
+}
+
+const lungL = new THREE.Mesh(lungGeometry(1), lungMaterial());   // subject left  = +x
+lungL.position.set(0.43, 0.02, 0);
+root.add(lungL);
+const lungR = new THREE.Mesh(lungGeometry(-1), lungMaterial());  // subject right = -x
+lungR.position.set(-0.43, 0.02, 0);
+root.add(lungR);
+// 呼吸形变锚点：双肺肺尖同高（右肺较短，故底更高），吸气时肺尖不动、肺底下降
+lungL.userData.topY = 0.80;
+lungR.userData.topY = 0.80 * 0.955;
+lungR.position.y = 0.02 + (0.80 - lungR.userData.topY);
+for (const L of [lungL, lungR]) L.userData.anchorY = L.position.y + L.userData.topY;
+
+// 极淡的边缘光壳，让半透明肺有体积感
+const lungRimMat = new THREE.MeshBasicMaterial({
+  color: 0xff8ea8, transparent: true, opacity: 0.12,
+  side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false
+});
+for (const L of [lungL, lungR]){
+  const rim = new THREE.Mesh(L.geometry, lungRimMat);
+  rim.scale.setScalar(1.025);
+  rim.renderOrder = 2;
+  L.add(rim);
+  // 叶间裂缝线（沿沟底，半透明深色，随肺同步形变）
+  const fd = L.geometry.userData.fissures;
+  const seamMat = fissureMaterial(L.material.userData.uInh);
+  if (fd.oblique.length > 3){
+    const seam = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fd.oblique, true), 140, 0.012, 6, true), seamMat);
+    seam.renderOrder = 3; seam.frustumCulled = false;
+    L.add(seam);
+  }
+  if (fd.horizontal.length > 3){
+    fd.horizontal.sort((a,b)=>a.x - b.x);
+    const seam = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fd.horizontal, false), 70, 0.012, 6, false), seamMat);
+    seam.renderOrder = 3; seam.frustumCulled = false;
+    L.add(seam);
+  }
+}
+
+registerPart('leftLung', [lungL], {
+  tag: '肺', title: '左肺', sub: '2 叶 · 为心脏让位',
+  desc: '左肺只有上、下两叶，由斜裂分开。它的前缘有一个明显的心切迹，为心脏让出空间，因此比右肺更窄、更长。',
+  stats: [['肺叶','2 叶'],['重量','约 550 g'],['特点','心切迹']]
+});
+registerPart('rightLung', [lungR], {
+  tag: '肺', title: '右肺', sub: '3 叶 · 更宽更短',
+  desc: '右肺分为上、中、下三叶，由斜裂与水平裂分开。它比左肺更宽、更短，承担着略多于一半的通气量；右主支气管更陡直，异物误吸时更常落入右肺。',
+  stats: [['肺叶','3 叶'],['重量','约 650 g'],['通气占比','约 55 %']]
+});
+
+/* ============================================================
+   4. 膈肌（双穹隆顶：右高左低 · 中央腱 · 周缘附着肋弓）
+============================================================ */
+/* 肌纤维纹理：u = 环绕角，v = 中心→周缘；竖条 = 放射肌束，顶行 = 中央腱 */
+function diaphragmTexture(){
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 256;
+  const c = cv.getContext('2d');
+  const bg = c.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0,    '#5c1f28');
+  bg.addColorStop(0.35, '#4d141d');
+  bg.addColorStop(1,    '#320a12');
+  c.fillStyle = bg; c.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 150; i++){
+    const u = (i / 150) * 512 + (Math.random() - 0.5) * 3;
+    const light = Math.random() < 0.5;
+    c.strokeStyle = light
+      ? `rgba(255,170,150,${0.02 + Math.random() * 0.07})`
+      : `rgba(20,2,6,${0.04 + Math.random() * 0.09})`;
+    c.lineWidth = 0.6 + Math.random() * 1.6;
+    const wob = (Math.random() - 0.5) * 10;
+    for (const dx of [-512, 0, 512]){            // 首尾无缝
+      c.beginPath();
+      c.moveTo(u + dx, 50 + Math.random() * 8);
+      c.quadraticCurveTo(u + dx + wob, 150, u + dx + wob * 0.4, 256);
+      c.stroke();
+    }
+  }
+  // 中央腱（顶行 = 穹隆中心）：浅色腱膜，下缘参差过渡
+  const tg = c.createLinearGradient(0, 0, 0, 56);
+  tg.addColorStop(0, 'rgba(196,150,138,0.8)');
+  tg.addColorStop(0.55, 'rgba(170,116,106,0.45)');
+  tg.addColorStop(1, 'rgba(150,95,88,0)');
+  c.fillStyle = tg;
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(512, 0); c.lineTo(512, 38);
+  for (let x = 512; x >= 0; x -= 8){
+    c.lineTo(x, 40 + 14 * Math.sin((x / 512) * TAU * 2 + 0.7) * (0.5 + 0.5 * Math.sin(x * 0.037)));
+  }
+  c.closePath(); c.fill();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+const diaphragmGroup = new THREE.Group();
+root.add(diaphragmGroup);
+const matDiaphragm = new THREE.MeshStandardMaterial({
+  map: diaphragmTexture(), color: 0xc39a92, roughness: 0.88, metalness: 0.03, side: THREE.DoubleSide,
+  emissive: 0x120406, emissiveIntensity: 0.3, envMapIntensity: 0.15
+});
+const matDiaEdge = new THREE.MeshStandardMaterial({
+  color: 0x2b0a10, roughness: 0.9, metalness: 0.02,
+  emissive: 0x120305, emissiveIntensity: 0.35
+});
+
+/* 穹隆参数：DIA_RX/DIA_RZ/DIA_H/DIA_RIM_Y/diaRimVar/diaBaseAt 定义在肺几何之前（肺底与膈面共用同一曲面） */
+const DIA_NU = 72, DIA_NR = 24;
+const diaBaseY = [], diaDropK = [];      // 预计算：静态高度 / 每单位 inh 的顶点下降量
+const diaPosArr = new Float32Array((DIA_NU + 1) * (DIA_NR + 1) * 3);
+const diaUvArr  = new Float32Array((DIA_NU + 1) * (DIA_NR + 1) * 2);
+for (let j = 0; j <= DIA_NR; j++){
+  const rho = j / DIA_NR;
+  for (let i = 0; i <= DIA_NU; i++){
+    const k = j * (DIA_NU + 1) + i;
+    const th = (i / DIA_NU) * TAU;
+    const x = Math.cos(th) * DIA_RX * rho, z = Math.sin(th) * DIA_RZ * rho;
+    const rimY = DIA_RIM_Y + diaRimVar(th) * rho * rho;
+    const base = diaBaseAt(x, z);
+    diaBaseY[k] = base;
+    diaDropK[k] = 0.16 * (base - rimY) + 0.052 * (1 - rho * rho);    // 中心降得多，周缘不动
+    diaPosArr[k*3] = x; diaPosArr[k*3 + 1] = base; diaPosArr[k*3 + 2] = z;
+    diaUvArr[k*2] = i / DIA_NU; diaUvArr[k*2 + 1] = 1 - rho;
+  }
+}
+const diaIdx = [];
+for (let j = 0; j < DIA_NR; j++){
+  for (let i = 0; i < DIA_NU; i++){
+    const a = j * (DIA_NU + 1) + i, b = a + 1, c = a + DIA_NU + 1, d = c + 1;
+    diaIdx.push(a, b, c, b, d, c);
+  }
+}
+const diaGeo = new THREE.BufferGeometry();
+diaGeo.setAttribute('position', new THREE.BufferAttribute(diaPosArr, 3));
+diaGeo.setAttribute('uv', new THREE.BufferAttribute(diaUvArr, 2));
+diaGeo.setIndex(diaIdx);
+diaGeo.computeVertexNormals();
+const dome = new THREE.Mesh(diaGeo, matDiaphragm);
+diaphragmGroup.add(dome);
+
+/* 肋缘附着缘（管状包边给肌肉厚度），附着在肋弓上、不随呼吸移动 */
+{
+  const rimPts = [];
+  for (let i = 0; i < DIA_NU; i++){
+    const th = (i / DIA_NU) * TAU;
+    rimPts.push(new THREE.Vector3(Math.cos(th) * DIA_RX, DIA_RIM_Y + diaRimVar(th), Math.sin(th) * DIA_RZ));
+  }
+  const rimMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPts, true), 144, 0.02, 8, true), matDiaEdge);
+  diaphragmGroup.add(rimMesh);
+}
+
+/* 吸气：中央腱下降 + 穹隆变平，周缘固定（顶点级形变） */
+const diaDropApex = diaDropK[0];
+const DIA_MM_PER_UNIT = 170;             // 模型单位→mm（按胸廓宽度标定：肋半径 0.855 ≈ 14.5 cm）
+function updateDiaphragm(inh){
+  const n = diaBaseY.length;
+  for (let k = 0; k < n; k++){
+    diaPosArr[k*3 + 1] = diaBaseY[k] - inh * diaDropK[k];
+  }
+  diaGeo.attributes.position.needsUpdate = true;
+  diaGeo.computeVertexNormals();
+}
+updateDiaphragm(0);
+
+registerPart('diaphragm', [dome], {
+  tag: '呼吸肌', title: '膈肌', sub: '最主要的吸气肌',
+  desc: '穹隆状的膈肌分隔胸腔与腹腔。静息呼吸时，它收缩、穹隆下降约 1–2 cm，胸腔容积增大、胸内压降低，空气被「吸」入肺内——约 70 % 的静息通气量来自膈肌。',
+  stats: [['静息位移','1–2 cm'],['通气贡献','约 70 %'],['神经支配','膈神经 C3–C5']]
+});
+
+/* ============================================================
+   5. 胸廓（肋骨 / 胸骨 / 脊柱）
+============================================================ */
+const ribsGroup = new THREE.Group(); root.add(ribsGroup);
+{
+  const matBone = new THREE.MeshStandardMaterial({
+    color: 0xdfe4ef, roughness: 0.7, metalness: 0,
+    transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.25
+  });
+  const ribMeshes = [];
+  const LEVELS = 11;
+  for (let i=0;i<LEVELS;i++){
+    const y = 0.60 - i * 0.12;
+    const rad = 0.855 - 0.052 * Math.pow((i - 5) / 5, 2);   // 中段最宽，上下收窄
+    const geo = new THREE.TorusGeometry(rad, 0.011, 6, 56);
+    const rib = new THREE.Mesh(geo, matBone);
+    rib.rotation.x = Math.PI/2;
+    rib.scale.set(1.0, 0.78, 1);   // 局部 y → 世界 z，做成前后扁的桶形
+    rib.position.set(0, y, 0);
+    ribsGroup.add(rib);
+    ribMeshes.push(rib);
+
+    // 椎体
+    const vert = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.048, 0.065, 10), matBone);
+    vert.position.set(0, y, -rad*0.72);
+    ribsGroup.add(vert);
+    ribMeshes.push(vert);
+  }
+  // 胸骨
+  const sternum = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.03), matBone);
+  sternum.position.set(0, 0.16, 0.575);
+  sternum.rotation.x = 0.06;
+  // 锁骨
+  for (const sx of [1,-1]){
+    const clav = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.44, 8), matBone);
+    clav.position.set(sx*0.30, 0.665, 0.34);
+    clav.rotation.z = Math.PI/2 - sx*0.14;
+    clav.rotation.y = -sx*0.28;
+    ribsGroup.add(clav);
+    ribMeshes.push(clav);
+  }
+  ribsGroup.add(sternum);
+  ribMeshes.push(sternum);
+  registerPart('ribs', ribMeshes, {
+    tag: '胸廓', title: '肋骨与胸廓', sub: '保护胸腔 · 参与呼吸运动',
+    desc: '12 对肋骨与胸骨、脊柱共同围成胸廓。吸气时肋间肌收缩，肋骨上提外旋，胸廓的前后径与横径增大，肺随之扩张。胸廓同时保护着心、肺等关键器官。',
+    stats: [['肋骨','12 对'],['静息参与','约 30 % 通气'],['功能','保护 / 扩大胸腔']]
+  });
+}
+
+/* ============================================================
+   6. 心脏
+============================================================ */
+const heartGroup = new THREE.Group();
+heartGroup.position.set(0.13, 0.02, 0.22);
+root.add(heartGroup);
+const matHeart = new THREE.MeshStandardMaterial({
+  color: 0xb84350, roughness: 0.5, metalness: 0.05,
+  emissive: 0x30060a, emissiveIntensity: 0.45, envMapIntensity: 0.3
+});
+{
+  // 心室：球体变形 —— 心底向上、向下收窄，心尖偏向受检者左侧（+x）并略向前
+  const vGeo = new THREE.SphereGeometry(1, 40, 30);
+  {
+    const p = vGeo.attributes.position;
+    for (let i = 0; i < p.count; i++){
+      const x0 = p.getX(i), y0 = p.getY(i), z0 = p.getZ(i);
+      const t = Math.max(0, -y0);                      // 0 = 心底 → 1 = 心尖
+      const taper = 1 - 0.5 * t * t;
+      p.setXYZ(i,
+        x0 * 0.175 * taper + 0.105 * t * t,
+        y0 * 0.235,
+        z0 * 0.150 * taper + 0.060 * t * t
+      );
+    }
+    vGeo.computeVertexNormals();
+  }
+  const ventricles = new THREE.Mesh(vGeo, matHeart);
+  ventricles.position.set(0, -0.02, 0);
+  // 心房：右心房在受检者右侧（−x），左心房在心底后方
+  const ra = new THREE.Mesh(new THREE.SphereGeometry(0.095, 26, 20), matHeart);
+  ra.scale.set(1.0, 0.95, 0.95);
+  ra.position.set(-0.085, 0.115, -0.02);
+  const la = new THREE.Mesh(new THREE.SphereGeometry(0.082, 26, 20), matHeart);
+  la.scale.set(1.0, 0.85, 1.0);
+  la.position.set(0.075, 0.13, -0.07);
+  // 主动脉：升主动脉 → 主动脉弓 → 降主动脉（弓顶向后左弯）
+  const aorta = tubeMesh([
+    [ 0.015, 0.150, 0.050],
+    [ 0.020, 0.255, 0.045],
+    [-0.010, 0.335, 0.000],
+    [-0.055, 0.355,-0.065],
+    [-0.010, 0.325,-0.125],
+    [ 0.050, 0.265,-0.145],
+    [ 0.080, 0.120,-0.150],
+    [ 0.085,-0.030,-0.150]
+  ], 0.032, matHeart, 10);
+  // 弓上三大分支
+  const br1 = tubeMesh([[-0.015,0.330,-0.010],[-0.012,0.400,-0.005],[-0.010,0.445, 0.000]], 0.015, matHeart, 8);
+  const br2 = tubeMesh([[ 0.008,0.345, 0.010],[ 0.014,0.415, 0.015],[ 0.018,0.455, 0.020]], 0.013, matHeart, 8);
+  const br3 = tubeMesh([[ 0.005,0.330,-0.030],[ 0.038,0.390,-0.040],[ 0.066,0.430,-0.045]], 0.013, matHeart, 8);
+  // 肺动脉干 → 左右肺动脉
+  const pulm = tubeMesh([
+    [ 0.050, 0.070, 0.100],
+    [ 0.066, 0.175, 0.085],
+    [ 0.055, 0.245, 0.055]
+  ], 0.027, matHeart, 10);
+  const paL = tubeMesh([[0.055,0.245,0.055],[0.150,0.270,0.020],[0.250,0.265,0.005]], 0.019, matHeart, 8);
+  const paR = tubeMesh([[0.055,0.245,0.055],[-0.040,0.255,0.010],[-0.150,0.265,0.000],[-0.260,0.255,0.010]], 0.019, matHeart, 8);
+  // 上腔静脉
+  const svc = tubeMesh([[-0.115,0.370,-0.045],[-0.105,0.270,-0.035],[-0.090,0.150,-0.025]], 0.025, matHeart, 10);
+
+  const heartMeshes = [ventricles, ra, la, aorta, br1, br2, br3, pulm, paL, paR, svc];
+  heartGroup.add(...heartMeshes);
+  registerPart('heart', heartMeshes, {
+    tag: '相邻器官', title: '心脏', sub: '位于两肺之间的中纵隔',
+    desc: '心脏约 2/3 位于身体中线左侧，与肺共享胸腔空间。左肺前缘的心切迹正是为它让位。心脏的右心室把缺氧血泵向肺，在肺泡处完成气体交换后再回到左心，进入体循环。',
+    stats: [['静息心率','60–100 次/分'],['每搏输出量','约 70 mL'],['位置','中纵隔偏左']]
+  });
+}
+
+/* ============================================================
+   6.5 人体轮廓（健康管理中心·身体位置图同款人体基模）
+   Blender Studio Human Base Meshes · male.glb，以 base64 内嵌，file:// 可直开
+============================================================ */
+const bodyGroup = new THREE.Group();
+root.add(bodyGroup);
+{
+  const bodyMat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0x93b4d8) } },
+    vertexShader: `
+      varying vec3 vNormal;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      varying vec3 vNormal;
+      void main() {
+        vec3 n = normalize(vNormal);
+        vec3 lightDir = normalize(vec3(0.25, 0.55, 1.0));
+        float shade = 0.55 + 0.45 * max(dot(n, lightDir), 0.0);
+        float fres = pow(1.0 - abs(n.z), 2.2);
+        gl_FragColor = vec4(uColor * (shade + 0.45 * fres), 0.05 + 0.10 * shade + 0.22 * fres);
+      }
+    `,
+    transparent: true,
+    side: THREE.FrontSide,
+    depthWrite: false
+  });
+
+  function b64ToBuf(b64){
+    const bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+    for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    return u8.buffer;
+  }
+
+  // 对齐到场景器官：建模身高 1.684 m → 头顶落在 y 2.21（比例与旧幽灵体一致）
+  // z 方向略放深 1.18 倍，让胸廓/脊柱落在身体轮廓内
+  const K_Y = 4.39, K_Z = 4.39 * 1.18;
+  const HEAD_TOP = 2.21;
+  const CHEST_Z_MODEL = 0.015, CHEST_Z_SCENE = 0.01;
+
+  new THREE.GLTFLoader().parse(b64ToBuf(window.BODY_MALE_GLB_B64), '', gltf => {
+    const model = gltf.scene;
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      if (/eye/i.test(o.name)) { o.visible = false; return; }
+      o.material = bodyMat;
+      o.renderOrder = 2;
+      o.frustumCulled = false;
+    });
+    model.scale.set(K_Y, K_Y, K_Z);
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    model.position.x -= box.getCenter(new THREE.Vector3()).x;
+    model.position.y += HEAD_TOP - box.max.y;
+    model.position.z = CHEST_Z_SCENE - CHEST_Z_MODEL * K_Z;
+    bodyGroup.add(model);
+  }, err => {
+    console.error('人体轮廓模型载入失败', err);
+  });
+}
+
+/* ============================================================
+   7. 气流粒子
+============================================================ */
+const airCurves = [
+  new THREE.CatmullRomCurve3([
+    new THREE.Vector3( 0.050, 1.500, 0.710),
+    new THREE.Vector3( 0.045, 1.560, 0.600),
+    new THREE.Vector3( 0.020, 1.540, 0.460),
+    new THREE.Vector3( 0.000, 1.440, 0.400),
+    new THREE.Vector3( 0.000, 1.300, 0.370),
+    new THREE.Vector3( 0.000, 1.100, 0.290),
+    new THREE.Vector3( 0.000, 0.950, 0.210),
+    new THREE.Vector3( 0.000, 0.720, 0.165),
+    new THREE.Vector3( 0.000, 0.500, 0.130),
+    new THREE.Vector3( 0.000, 0.420, 0.098),
+    new THREE.Vector3( 0.090, 0.340, 0.090),
+    new THREE.Vector3( 0.220, 0.230, 0.080),
+    new THREE.Vector3( 0.340, 0.070, 0.070),
+    new THREE.Vector3( 0.420,-0.110, 0.050)
+  ]),
+  new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.050, 1.500, 0.710),
+    new THREE.Vector3(-0.045, 1.560, 0.600),
+    new THREE.Vector3(-0.020, 1.540, 0.460),
+    new THREE.Vector3( 0.000, 1.440, 0.400),
+    new THREE.Vector3( 0.000, 1.300, 0.370),
+    new THREE.Vector3( 0.000, 1.100, 0.290),
+    new THREE.Vector3( 0.000, 0.950, 0.210),
+    new THREE.Vector3( 0.000, 0.720, 0.165),
+    new THREE.Vector3( 0.000, 0.500, 0.130),
+    new THREE.Vector3( 0.000, 0.420, 0.098),
+    new THREE.Vector3(-0.090, 0.340, 0.090),
+    new THREE.Vector3(-0.220, 0.230, 0.080),
+    new THREE.Vector3(-0.340, 0.070, 0.070),
+    new THREE.Vector3(-0.420,-0.110, 0.050)
+  ])
+];
+const AIR_PER_CURVE = 16;
+const airData = [];
+for (let c=0;c<2;c++){
+  for (let i=0;i<AIR_PER_CURVE;i++){
+    airData.push({
+      c,
+      off: i / AIR_PER_CURVE + rr(-0.02, 0.02),
+      jit: new THREE.Vector3(rr(-0.016,0.016), rr(-0.016,0.016), rr(-0.016,0.016))
+    });
+  }
+}
+const airGeo = new THREE.BufferGeometry();
+const airPosArr = new Float32Array(airData.length * 3);
+airGeo.setAttribute('position', new THREE.BufferAttribute(airPosArr, 3));
+const airMat = new THREE.PointsMaterial({
+  size: 0.07, map: glowTex, transparent: true, opacity: 0.98,
+  depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+  color: 0x6fd0ff
+});
+const airPoints = new THREE.Points(airGeo, airMat);
+airPoints.frustumCulled = false;
+root.add(airPoints);
+const AIR_IN = new THREE.Color(0x6fd0ff);
+const AIR_OUT = new THREE.Color(0xff9a66);
+
+/* ============================================================
+   8. 气体交换粒子（肺内）
+============================================================ */
+const GAS_N = 96;
+const gasBase = [];
+const gasColors = new Float32Array(GAS_N * 3);
+const gasPos = new Float32Array(GAS_N * 3);
+const cO2 = new THREE.Color(0x66d6ff);
+const cCO2 = new THREE.Color(0xff9d72);
+for (let i=0;i<GAS_N;i++){
+  const side = (i % 2) ? 1 : -1;
+  const cx = side * 0.43, cy = 0.02;
+  let x,y,z;
+  do { x = rr(-1,1); y = rr(-1,1); z = rr(-1,1); } while (x*x + y*y + z*z > 1);
+  gasBase.push({
+    cx, cy,
+    rx: x*0.30, ry: y*0.62, rz: z*0.32,
+    ph: rr(0, TAU), sp: rr(0.6, 1.6)
+  });
+  const c = (R() < 0.65) ? cO2 : cCO2;
+  gasColors[i*3] = c.r; gasColors[i*3+1] = c.g; gasColors[i*3+2] = c.b;
+}
+const gasGeo = new THREE.BufferGeometry();
+gasGeo.setAttribute('position', new THREE.BufferAttribute(gasPos, 3));
+gasGeo.setAttribute('color', new THREE.BufferAttribute(gasColors, 3));
+const gasMat = new THREE.PointsMaterial({
+  size: 0.048, map: glowTex, transparent: true, opacity: 0.9,
+  depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+  vertexColors: true
+});
+const gasPoints = new THREE.Points(gasGeo, gasMat);
+gasPoints.frustumCulled = false;
+root.add(gasPoints);
+
+/* ============================================================
+   9. 标注
+============================================================ */
+const labelsEl = document.getElementById('labels');
+const LABELS = [
+  { key:'nasal',     text:'鼻腔',      p:[0.05, 1.62, 0.60],  dx: 22, dy:-20 },
+  { key:'pharynx',   text:'咽',        p:[0.02, 1.33, 0.38],  dx:-46, dy:  2 },
+  { key:'larynx',    text:'喉 · 声带',  p:[0.02, 1.07, 0.33],  dx:-64, dy:  6 },
+  { key:'trachea',   text:'气管',      p:[0.02, 0.73, 0.17],  dx: 34, dy: -6 },
+  { key:'bronchi',   text:'主支气管',   p:[0.10, 0.32, 0.08],  dx:-62, dy: 14 },
+  { key:'leftLung',  text:'左肺 · 2 叶', p:[0.74, 0.18, 0.14],  dx: 44, dy: -8 },
+  { key:'rightLung', text:'右肺 · 3 叶', p:[-0.74, 0.10, 0.14], dx:-48, dy: -6 },
+  { key:'alveoli',   text:'肺泡',      p:[0.34,-0.22, 0.26],  dx: 42, dy: 16 },
+  { key:'diaphragm', text:'膈肌',      p:[0.00,-0.60, 0.38],  dx:  0, dy: 28, follow:true },
+  { key:'heart',     text:'心脏',      p:[0.16,-0.03, 0.37],  dx:-26, dy: 26 }
+];
+const _lv = new THREE.Vector3();
+const labelObjs = LABELS.map(L => {
+  const wrap = document.createElement('div'); wrap.className = 'lbl';
+  const dot = document.createElement('i');
+  const txt = document.createElement('span');
+  txt.textContent = L.text;
+  txt.style.setProperty('--dx', L.dx + 'px');
+  txt.style.setProperty('--dy', L.dy + 'px');
+  txt.addEventListener('click', ev => { ev.stopPropagation(); selectPart(L.key, labelPoint(L, new THREE.Vector3())); });
+  wrap.appendChild(dot); wrap.appendChild(txt);
+  labelsEl.appendChild(wrap);
+  return { wrap, L };
+});
+
+function labelPoint(L, out){
+  if (L.follow && L.key === 'diaphragm'){
+    out.set(0, -0.85 - 0.052 * state.inh, 0.30);
+  } else {
+    out.set(L.p[0], L.p[1], L.p[2]);
+  }
+  return out;
+}
+function updateLabels(){
+  if (!state.labels){ labelsEl.style.display = 'none'; return; }
+  labelsEl.style.display = 'block';
+  const W = window.innerWidth, H = window.innerHeight;
+  for (const o of labelObjs){
+    labelPoint(o.L, _lv);
+    _lv.project(camera);
+    const x = (_lv.x * 0.5 + 0.5) * W;
+    const y = (-_lv.y * 0.5 + 0.5) * H;
+    if (_lv.z > 1 || x < -120 || x > W + 120 || y < -120 || y > H + 120){
+      o.wrap.style.display = 'none';
+    } else {
+      o.wrap.style.display = 'block';
+      o.wrap.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+    }
+  }
+}
+
+/* ============================================================
+   10. 状态与交互
+============================================================ */
+const state = {
+  playing: true, bpm: 12, depth: 1.0, phase: 0, t: 0, inh: 0, sound: true,
+  rotate: false, bones: true, labels: true, body: true
+};
+
+/* ---------- 高亮 ---------- */
+let currentKey = null;
+function applyHighlight(part){
+  const seen = new Set();
+  for (const m of part.meshes){
+    const mat = m.material;
+    if (!mat || seen.has(mat)) continue;
+    seen.add(mat);
+    if (!mat.__hlSaved) mat.__hlSaved = { e: mat.emissive.getHex(), i: mat.emissiveIntensity };
+    mat.emissive.setHex(0x2f7dff);
+    mat.emissiveIntensity = 1.2;
+  }
+}
+function removeHighlight(part){
+  const seen = new Set();
+  for (const m of part.meshes){
+    const mat = m.material;
+    if (!mat || seen.has(mat)) continue;
+    seen.add(mat);
+    if (mat.__hlSaved){
+      mat.emissive.setHex(mat.__hlSaved.e);
+      mat.emissiveIntensity = mat.__hlSaved.i;
+    }
+  }
+}
+/* 信息卡跟随对应器官：锚点由点击点 / 标注点给出，每帧投影到屏幕 */
+let infoAnchor = null;
+const _iv = new THREE.Vector3();
+function placeInfo(){
+  const info = document.getElementById('info');
+  if (!infoAnchor || !info.classList.contains('show')) return;
+  if (window.innerWidth <= 820){ info.style.left = ''; info.style.top = ''; return; }
+  _iv.copy(infoAnchor).project(camera);
+  if (_iv.z > 1) return;
+  const ax = (_iv.x * 0.5 + 0.5) * window.innerWidth;
+  const ay = (-_iv.y * 0.5 + 0.5) * window.innerHeight;
+  const w = info.offsetWidth, h = info.offsetHeight, gap = 28, m = 16;
+  let x = ax + gap;
+  if (ax > window.innerWidth * 0.52) x = ax - gap - w;
+  x = Math.max(m, Math.min(x, window.innerWidth - w - m));
+  const y = Math.max(m, Math.min(ay - h * 0.5, window.innerHeight - h - m));
+  info.style.left = x + 'px';
+  info.style.top = y + 'px';
+}
+
+function selectPart(key, anchor){
+  if (key === currentKey){
+    if (!key) return;
+  }
+  if (currentKey && PARTS[currentKey]) removeHighlight(PARTS[currentKey]);
+  currentKey = key;
+  const info = document.getElementById('info');
+  if (!key || !PARTS[key]) { infoAnchor = null; info.classList.remove('show'); return; }
+  const part = PARTS[key];
+  if (anchor){
+    infoAnchor = anchor.clone();
+  } else {
+    const box = new THREE.Box3(), tb = new THREE.Box3();
+    for (const m of part.meshes){ if (!m) continue; tb.setFromObject(m); box.union(tb); }
+    infoAnchor = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3());
+  }
+  applyHighlight(part);
+  document.getElementById('infoTag').textContent = part.tag || '';
+  document.getElementById('infoTitle').textContent = part.title || '';
+  document.getElementById('infoSub').textContent = part.sub || '';
+  document.getElementById('infoDesc').textContent = part.desc || '';
+  const ul = document.getElementById('infoStats');
+  ul.innerHTML = '';
+  (part.stats || []).forEach(([k,v])=>{
+    const li = document.createElement('li');
+    const s = document.createElement('span'); s.textContent = k;
+    const b = document.createElement('b'); b.textContent = v;
+    li.appendChild(s); li.appendChild(b); ul.appendChild(li);
+  });
+  info.classList.add('show');
+  placeInfo();
+}
+document.getElementById('infoClose').addEventListener('click', ()=> selectPart(null));
+
+/* ---------- 点击拾取 ---------- */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let downX = 0, downY = 0, downT = 0;
+renderer.domElement.addEventListener('pointerdown', e=>{
+  downX = e.clientX; downY = e.clientY; downT = performance.now();
+});
+renderer.domElement.addEventListener('pointerup', e=>{
+  const dx = e.clientX - downX, dy = e.clientY - downY;
+  if (dx*dx + dy*dy > 36 || performance.now() - downT > 600) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(pickables, false);
+  if (hits.length){
+    selectPart(hits[0].object.userData.partKey, hits[0].point);
+  } else {
+    selectPart(null);
+  }
+  hideHint();
+});
+
+/* ---------- 控件 ---------- */
+const elBpm = document.getElementById('bpm');
+const elDepth = document.getElementById('depth');
+const elVBpm = document.getElementById('vBpm');
+const elVDepth = document.getElementById('vDepth');
+const elVol = document.getElementById('vVol');
+const elPhaseText = document.getElementById('phaseText');
+const elPhaseFill = document.getElementById('phaseFill');
+const stTop = document.getElementById('stTop');
+const stText = document.getElementById('stText');
+const stFlow = document.getElementById('stFlow');
+const stFill = document.getElementById('stFill');
+const stDia = document.getElementById('stDia');
+const stMv = document.getElementById('stMv');
+const stT = document.getElementById('stT');
+const stReal = document.getElementById('stReal');
+const stRealName = document.getElementById('stRealName');
+const stRealNote = document.getElementById('stRealNote');
+const stCtx = document.getElementById('stWave').getContext('2d');
+const waveHist = [];                       // 实时潮气波形缓冲 { t, v, inh }
+let lastRealKey = '';
+
+/* 频率挡位：按成人呼吸生理分 5 档，点击挡位直达典型值；现实对照由此换算 */
+const GEARS = [
+  { max: 11,  name:'呼吸徐缓',     note:'睡眠或深度放松 · <12 次/分',       cls:'calm',  preset: 8 },
+  { max: 20,  name:'正常静息',     note:'安静状态 12–20 次/分',            cls:'',      preset: 12 },
+  { max: 30,  name:'呼吸加快',     note:'运动后 / 发热 / 焦虑',            cls:'warn',  preset: 24 },
+  { max: 60,  name:'过度通气',     note:'临床过度通气 · >30 次/分',         cls:'warn',  preset: 40 },
+  { max: 150, name:'极限自主通气', note:'仅短时测试可达 · MVV≈143 次/分',   cls:'hyper', preset: 120 },
+];
+function gearIdx(bpm){
+  for (let i = 0; i < GEARS.length; i++) if (bpm <= GEARS[i].max) return i;
+  return GEARS.length - 1;
+}
+function realState(bpm, depth){
+  const gi = gearIdx(bpm), g = GEARS[gi];
+  if (gi === 1){                       // 频率正常时，再由深度区分浅/深呼吸
+    if (depth < 0.7) return { gi, name:'浅慢呼吸', note:'放松/冥想 · 潮气量偏小', cls:'calm' };
+    if (depth > 1.2) return { gi, name:'深呼吸',   note:'瑜伽/呼吸训练 · 潮气量偏大', cls:'' };
+  }
+  return { gi, name:g.name, note:g.note, cls:g.cls };
+}
+
+/* 实时波形：最近 win 秒的肺容积曲线（蓝=吸气段，橙=呼气段） */
+function drawWave(win, paused){
+  const W = 440, H = 108, padT = 12, padB = 10;
+  const ctx = stCtx;
+  ctx.clearRect(0, 0, W, H);
+  const t0 = state.t - win;
+  const vMax = Math.max(1, state.depth * 1.02);
+  const yOf = v => H - padB - (v / vMax) * (H - padT - padB);
+  const xOf = t => ((t - t0) / win) * W;
+  // 网格线
+  ctx.strokeStyle = 'rgba(120,170,230,.13)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath(); ctx.moveTo(0, yOf(vMax * 0.5)); ctx.lineTo(W, yOf(vMax * 0.5)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0, yOf(0)); ctx.lineTo(W, yOf(0)); ctx.stroke();
+  // 可见采样点
+  const pts = [];
+  for (let i = 0; i < waveHist.length; i++){
+    const h = waveHist[i];
+    if (h.t >= t0) pts.push({ x: xOf(h.t), y: yOf(h.v), inh: h.inh });
+  }
+  if (pts.length < 2) return;
+  // 曲线下渐变填充
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, yOf(0));
+  for (const p of pts) ctx.lineTo(p.x, p.y);
+  ctx.lineTo(pts[pts.length - 1].x, yOf(0));
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, padT, 0, H - padB);
+  g.addColorStop(0, 'rgba(92,198,255,.32)');
+  g.addColorStop(1, 'rgba(92,198,255,0)');
+  ctx.fillStyle = g;
+  ctx.fill();
+  // 曲线描边：按吸/呼分段着色
+  ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  let i = 1;
+  while (i < pts.length){
+    const flag = pts[i].inh;
+    ctx.beginPath();
+    ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+    let j = i;
+    while (j < pts.length && pts[j].inh === flag){ ctx.lineTo(pts[j].x, pts[j].y); j++; }
+    ctx.strokeStyle = flag ? '#5cc6ff' : '#ff9a66';
+    ctx.shadowColor = flag ? 'rgba(79,179,255,.75)' : 'rgba(255,122,60,.55)';
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+    i = j;
+  }
+  ctx.shadowBlur = 0;
+  // 当前点游标
+  const last = pts[pts.length - 1];
+  ctx.beginPath(); ctx.arc(last.x, last.y, 3.2, 0, TAU);
+  ctx.fillStyle = paused ? '#8fa3b8' : (last.inh ? '#bfe9ff' : '#ffd0b0');
+  ctx.shadowColor = last.inh ? 'rgba(79,179,255,.9)' : 'rgba(255,122,60,.85)';
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+const btnPlay = document.getElementById('btnPlay');
+const btnRotate = document.getElementById('btnRotate');
+const btnBones = document.getElementById('btnBones');
+const btnBody = document.getElementById('btnBody');
+const btnLabels = document.getElementById('btnLabels');
+const btnReset = document.getElementById('btnReset');
+const btnSound = document.getElementById('btnSound');
+
+/* ---------- 现实呼吸音效（Web Audio 程序化合成，无需音频文件） ---------- */
+let audioCtx = null, audioBP = null, audioLP = null, audioGain = null, audioReady = false;
+const sndHint = document.getElementById('sndHint');
+function hideSndHint(){
+  if (audioCtx && audioCtx.state === 'running') sndHint.classList.add('hide');
+}
+
+function initAudio(){
+  if (audioCtx || !(window.AudioContext || window.webkitAudioContext)) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.onstatechange = hideSndHint;
+  // 2 秒白噪声循环源
+  const len = audioCtx.sampleRate * 2;
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  // 带通（随吸/呼变调）→ 低通（去刺耳）→ 增益（随气流起伏）
+  audioBP = audioCtx.createBiquadFilter();
+  audioBP.type = 'bandpass'; audioBP.frequency.value = 800; audioBP.Q.value = 0.7;
+  audioLP = audioCtx.createBiquadFilter();
+  audioLP.type = 'lowpass'; audioLP.frequency.value = 2600; audioLP.Q.value = 0.5;
+  audioGain = audioCtx.createGain();
+  audioGain.gain.value = 0;
+  src.connect(audioBP); audioBP.connect(audioLP); audioLP.connect(audioGain); audioGain.connect(audioCtx.destination);
+  src.start();
+  audioReady = true;
+}
+function resumeAudio(){
+  initAudio();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().then(hideSndHint, ()=>{});
+  hideSndHint();
+}
+/* 受浏览器自动播放策略限制：首次用户手势才能出声（点「音效」按钮本身不算，留给按钮自己处理） */
+const onFirstGesture = e => {
+  if (!state.sound) return;
+  if (e.target && e.target.closest && e.target.closest('#btnSound')) return;
+  resumeAudio();
+};
+window.addEventListener('pointerdown', onFirstGesture, { passive: true });
+window.addEventListener('keydown', onFirstGesture, { passive: true });
+btnSound.addEventListener('click', ()=>{
+  if (!audioReady){                      // 首次点按钮 = 开启声音（而不是把它关掉）
+    state.sound = true;
+    btnSound.classList.add('on');
+    resumeAudio();
+    return;
+  }
+  state.sound = !state.sound;
+  btnSound.classList.toggle('on', state.sound);
+  if (state.sound) resumeAudio();
+  else audioGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+});
+
+elBpm.addEventListener('input', ()=>{
+  state.bpm = parseFloat(elBpm.value);
+  elVBpm.textContent = state.bpm;
+});
+const gearBtns = [...document.querySelectorAll('#gears button')];
+gearBtns.forEach(btn=>btn.addEventListener('click', ()=>{
+  elBpm.value = GEARS[+btn.dataset.g].preset;
+  elBpm.dispatchEvent(new Event('input', { bubbles: true }));
+}));
+let lastGear = -1;
+elDepth.addEventListener('input', ()=>{
+  state.depth = parseInt(elDepth.value, 10) / 100;
+  elVDepth.textContent = elDepth.value + '%';
+});
+btnPlay.addEventListener('click', ()=>{
+  state.playing = !state.playing;
+  btnPlay.textContent = state.playing ? '暂停' : '继续';
+  btnPlay.classList.toggle('on', state.playing);
+});
+btnRotate.addEventListener('click', ()=>{
+  state.rotate = !state.rotate;
+  controls.autoRotate = state.rotate;
+  btnRotate.classList.toggle('on', state.rotate);
+});
+btnBones.addEventListener('click', ()=>{
+  state.bones = !state.bones;
+  ribsGroup.visible = state.bones;
+  btnBones.classList.toggle('on', state.bones);
+});
+btnBody.addEventListener('click', ()=>{
+  state.body = !state.body;
+  bodyGroup.visible = state.body;
+  btnBody.classList.toggle('on', state.body);
+});
+btnLabels.addEventListener('click', ()=>{
+  state.labels = !state.labels;
+  btnLabels.classList.toggle('on', state.labels);
+});
+btnReset.addEventListener('click', applyHomeView);
+
+/* 提示自动淡出 */
+let hintTimer = setTimeout(hideHint, 9000);
+function hideHint(){
+  clearTimeout(hintTimer);
+  document.getElementById('hint').classList.add('hide');
+}
+window.addEventListener('wheel', hideHint, { passive: true, once: true });
+
+/* ============================================================
+   11. 动画循环
+============================================================ */
+const tmpA = new THREE.Vector3();
+let prevT = performance.now();
+
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - prevT) / 1000);
+  prevT = now;
+
+  if (state.playing){
+    state.t += dt;
+    state.phase = (state.phase + dt * state.bpm / 60) % 1;
+  }
+  const ph = state.phase;
+  // 非对称呼吸周期：吸气 ≈ 42%，呼气 ≈ 58%（吸:呼 ≈ 1:1.4）
+  const INH_FRAC = 0.42;
+  const warp = p => { p = ((p % 1) + 1) % 1;
+    return p < INH_FRAC
+      ? 0.5 - 0.5 * Math.cos(Math.PI * p / INH_FRAC)
+      : 0.5 + 0.5 * Math.cos(Math.PI * (p - INH_FRAC) / (1 - INH_FRAC)); };
+  const inhRaw = warp(ph);                                 // 0 = 呼尽, 1 = 吸满
+  const inh = clamp(inhRaw * state.depth, 0, 1.6);
+  state.inh = inh;
+  const inh2 = warp(ph - 0.06);                            // 肺泡略滞后
+
+  /* --- 肺：肺尖固定、肺底随膈肌下降；下部扩张多于上部（顶点变形见 lungMaterial）--- */
+  for (const L of [lungL, lungR]){
+    L.material.userData.uInh.value = inh;
+    L.material.opacity = 0.60 + 0.08 * inhRaw;
+    L.position.y = L.userData.anchorY - L.userData.topY * (1 + 0.050 * inh);
+    L.children[0].scale.setScalar(1.025 * (1 + 0.035 * inh));   // 边缘光壳跟随
+  }
+
+  /* --- 膈肌：中央腱下降 + 穹隆变平，肋缘附着不动（顶点级形变） --- */
+  updateDiaphragm(inh);
+
+  /* --- 胸廓 --- */
+  ribsGroup.scale.set(1 + 0.018 * inh, 1, 1 + 0.032 * inh);
+
+  /* --- 人体轮廓（随呼吸轻微起伏）--- */
+  bodyGroup.scale.set(1 + 0.010 * inh, 1 + 0.004 * inh, 1 + 0.012 * inh);
+
+  /* --- 肺泡 --- */
+  const alvScale = 1 + 0.055 * inh2;
+  alveoliMesh.scale.setScalar(alvScale);
+
+  /* --- 心脏搏动 --- */
+  const beat = Math.sin(state.t * TAU * 70 / 60);
+  heartGroup.scale.setScalar(1 + 0.032 * beat);
+
+  /* --- 气流粒子 --- */
+  for (let i=0;i<airData.length;i++){
+    const d = airData[i];
+    let u = (d.off + inhRaw * 0.95) % 1;
+    if (u < 0) u += 1;
+    airCurves[d.c].getPoint(u, tmpA);
+    airPosArr[i*3]   = tmpA.x + d.jit.x;
+    airPosArr[i*3+1] = tmpA.y + d.jit.y;
+    airPosArr[i*3+2] = tmpA.z + d.jit.z;
+  }
+  airGeo.attributes.position.needsUpdate = true;
+  const inhaling = ph < INH_FRAC;
+  const dirK = inhaling
+    ? 0.5 + 0.5 * Math.sin(Math.PI * ph / INH_FRAC)
+    : 0.5 - 0.5 * Math.sin(Math.PI * (ph - INH_FRAC) / (1 - INH_FRAC));
+  airMat.color.copy(AIR_OUT).lerp(AIR_IN, dirK);
+  airMat.opacity = 0.55 + 0.45 * inhRaw;
+
+  /* --- 肺内气体交换粒子 --- */
+  for (let i=0;i<GAS_N;i++){
+    const g = gasBase[i];
+    const k = 1 + 0.05 * inh2;
+    gasPos[i*3]   = g.cx + g.rx * k + 0.012 * Math.sin(state.t * g.sp + g.ph);
+    gasPos[i*3+1] = g.cy + g.ry * k + 0.012 * Math.cos(state.t * g.sp * 0.9 + g.ph);
+    gasPos[i*3+2] = g.rz * k + 0.012 * Math.sin(state.t * g.sp * 1.1 + g.ph * 1.7);
+  }
+  gasGeo.attributes.position.needsUpdate = true;
+  gasMat.opacity = 0.45 + 0.45 * inhRaw;
+
+  /* --- 选中高亮脉冲 --- */
+  if (currentKey && PARTS[currentKey]){
+    const part = PARTS[currentKey];
+    const k = 0.95 + 0.35 * Math.sin(state.t * 5);
+    const seen = new Set();
+    for (const m of part.meshes){
+      const mat = m.material;
+      if (!mat || seen.has(mat)) continue;
+      seen.add(mat);
+      mat.emissiveIntensity = k;
+    }
+  }
+
+  /* --- UI 读数 --- */
+  elVol.textContent = Math.round(inhRaw * state.depth * 500);
+  const paused = !state.playing;
+  const stLabel = paused ? '已暂停' : (inhaling ? '吸气中' : '呼气中');
+  elPhaseText.textContent = stLabel;
+  elPhaseFill.style.width = (clamp(inhRaw,0,1) * 100).toFixed(1) + '%';
+  elPhaseFill.style.background = inhaling
+    ? 'linear-gradient(90deg,#3fa9ff,#7de0ff)'
+    : 'linear-gradient(90deg,#ff8a4c,#ffb27a)';
+
+  /* --- 实时呼吸状态 --- */
+  let flow = 0, dpNorm = 0;                       // 瞬时气流 L/s（潮气量解析导数）与归一化强度
+  if (!paused){
+    const dp = inhaling
+      ? (0.5 * Math.PI / INH_FRAC) * Math.sin(Math.PI * ph / INH_FRAC)
+      : -(0.5 * Math.PI / (1 - INH_FRAC)) * Math.sin(Math.PI * (ph - INH_FRAC) / (1 - INH_FRAC));
+    flow = dp * (state.bpm / 60) * state.depth * 0.5;
+    dpNorm = Math.abs(dp) / (inhaling ? (0.5 * Math.PI / INH_FRAC) : (0.5 * Math.PI / (1 - INH_FRAC)));
+    waveHist.push({ t: state.t, v: inhRaw, inh: inhaling });
+  }
+  const win = clamp(60 / state.bpm * 2, 4, 20);   // 波形窗口 ≈ 2 个呼吸周期
+  while (waveHist.length && waveHist[0].t < state.t - win) waveHist.shift();
+  stTop.className = 'st-top' + (paused ? ' paused' : (inhaling ? '' : ' exhale'));
+  stText.textContent = stLabel;
+  stFlow.textContent = paused
+    ? '— L/s'
+    : (inhaling ? '↑ ' : '↓ ') + Math.abs(flow).toFixed(2) + ' L/s';
+  stFill.textContent = Math.round(inh * 100);
+  stDia.textContent = Math.round(diaDropApex * DIA_MM_PER_UNIT * inh);
+  stMv.textContent = (state.bpm * 500 * state.depth / 1000).toFixed(1);
+  stT.textContent = (60 / state.bpm).toFixed(1);
+  const rs = realState(state.bpm, state.depth);
+  if (rs.gi !== lastGear){
+    lastGear = rs.gi;
+    gearBtns.forEach((b, i)=>b.classList.toggle('on', i === rs.gi));
+  }
+  const rk = rs.name + '|' + rs.note + '|' + rs.cls;
+  if (rk !== lastRealKey){
+    lastRealKey = rk;
+    stReal.className = 'st-real' + (rs.cls ? ' ' + rs.cls : '');
+    stRealName.textContent = rs.name;
+    stRealNote.textContent = rs.note;
+  }
+  drawWave(win, paused);
+
+  /* --- 呼吸音效：气流越快越响；吸气音调偏高偏亮，呼气偏低偏闷 --- */
+  if (audioReady){
+    const at = audioCtx.currentTime;
+    const on = state.sound && !paused;
+    const af = on ? Math.abs(flow) : 0;
+    const g = on ? Math.min(0.65, 0.85 * Math.pow(af, 0.6)) : 0;
+    audioGain.gain.setTargetAtTime(g, at, 0.035);
+    if (on){
+      audioBP.frequency.setTargetAtTime(inhaling ? 680 + 620 * dpNorm : 470 - 120 * dpNorm, at, 0.03);
+      audioLP.frequency.setTargetAtTime(inhaling ? 3000 : 1800, at, 0.05);
+    }
+  }
+
+  controls.update();
+  camera.updateMatrixWorld();
+  updateLabels();
+  placeInfo();
+  renderer.render(scene, camera);
+}
+
+/* ---------- 尺寸 ---------- */
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const nk = fitFactor();
+  const off = camera.position.clone().sub(controls.target).multiplyScalar(nk / fitK);
+  camera.position.copy(controls.target).add(off);
+  fitK = nk;
+});
+
+/* ---------- 默认状态 ---------- */
+ribsGroup.visible = true;
+requestAnimationFrame(animate);
+
+})();
+</script>
+</body>
+</html>
